@@ -1,9 +1,19 @@
+"use client";
+
+import { useRef, useCallback } from "react";
 import { Header } from "@/components/dashboard/Header";
 import { KpiCards } from "@/components/dashboard/KpiCards";
 import { DonutCharts } from "@/components/dashboard/DonutCharts";
+import { LivestockTable } from "@/components/dashboard/LivestockTable";
 import { AddAnimalForm } from "@/components/dashboard/AddAnimalForm";
 
 export default function Home() {
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const scrollToForm = useCallback(() => {
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   return (
     <main className="min-h-screen bg-slate-50">
       {/* Top nav bar */}
@@ -30,10 +40,13 @@ export default function Home() {
 
       {/* Dashboard content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
-        <Header />
+        <Header onScrollToForm={scrollToForm} />
         <KpiCards />
         <DonutCharts />
-        <AddAnimalForm />
+        <LivestockTable />
+        <div ref={formRef}>
+          <AddAnimalForm />
+        </div>
       </div>
     </main>
   );

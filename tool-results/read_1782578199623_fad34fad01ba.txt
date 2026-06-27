@@ -1,0 +1,481 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→import { useState, useMemo } from "react";
+     4→     4→import { Search, Filter, ChevronDown, Eye, X } from "lucide-react";
+     5→     5→import { Button } from "@/components/ui/button";
+     6→     6→import { Input } from "@/components/ui/input";
+     7→     7→import { Badge } from "@/components/ui/badge";
+     8→     8→import {
+     9→     9→  Table,
+    10→    10→  TableBody,
+    11→    11→  TableCell,
+    12→    12→  TableHead,
+    13→    13→  TableHeader,
+    14→    14→  TableRow,
+    15→    15→} from "@/components/ui/table";
+    16→    16→import {
+    17→    17→  Select,
+    18→    18→  SelectContent,
+    19→    19→  SelectItem,
+    20→    20→  SelectTrigger,
+    21→    21→  SelectValue,
+    22→    22→} from "@/components/ui/select";
+    23→    23→import { AnimalDetailSheet } from "./AnimalDetailSheet";
+    24→    24→import type { Animal } from "./AnimalDetailSheet";
+    25→    25→
+    26→    26→/* ------------------------------------------------------------------ */
+    27→    27→/*  Mock Data — 45 semovientes                                         */
+    28→    28→/* ------------------------------------------------------------------ */
+    29→    29→
+    30→    30→const MOCK_ANIMALS: Animal[] = [
+    31→    31→  // --- Vacas (17) ---
+    32→    32→  { id: "1", codigo: "V-001", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2024-03-12", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-15", peso: "485", raza: "Holstein", comentario: "Alta productora, tercer parto." },
+    33→    33→  { id: "2", codigo: "V-002", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2024-01-20", causaEntrada: "Ingreso", tecnico: "María García", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-20", peso: "502", raza: "Holstein", comentario: "" },
+    34→    34→  { id: "3", codigo: "V-003", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2023-11-05", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "Ordeño", proximaRevision: "2026-07-10", peso: "470", raza: "Pardo Suizo", comentario: "En servicio reproductivo." },
+    35→    35→  { id: "4", codigo: "V-004", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2023-08-14", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-25", peso: "495", raza: "Holstein", comentario: "" },
+    36→    36→  { id: "5", codigo: "V-005", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2023-06-01", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "2026-08-01", peso: "460", raza: "Jersey", comentario: "Periodo seco iniciado." },
+    37→    37→  { id: "6", codigo: "V-006", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2023-04-22", causaEntrada: "Ingreso", tecnico: "Carlos Méndez", estatusReproductivo: "En espera", estatusProductivo: "Ordeño", proximaRevision: "2026-07-18", peso: "478", raza: "Holstein", comentario: "" },
+    38→    38→  { id: "7", codigo: "V-007", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2023-02-10", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Preñada", estatusProductivo: "Criando", proximaRevision: "2026-08-05", peso: "455", raza: "Pardo Suizo", comentario: "Con cría al pie." },
+    39→    39→  { id: "8", codigo: "V-008", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2022-12-18", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "Vacía", estatusProductivo: "Ordeño", proximaRevision: "2026-07-22", peso: "490", raza: "Holstein", comentario: "" },
+    40→    40→  { id: "9", codigo: "V-009", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2022-09-30", causaEntrada: "Ingreso", tecnico: "Carlos Méndez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-28", peso: "510", raza: "Holstein", comentario: "Excelente producción." },
+    41→    41→  { id: "10", codigo: "V-010", categoria: "Vaca", estatus: "Inactivo", lote: "Lote C", fechaEntrada: "2022-07-15", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "2026-08-10", peso: "430", raza: "Jersey", comentario: "En observación veterinaria." },
+    42→    42→  { id: "11", codigo: "V-011", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2022-05-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "En espera", estatusProductivo: "Ordeño", proximaRevision: "2026-07-15", peso: "475", raza: "Holstein", comentario: "" },
+    43→    43→  { id: "12", codigo: "V-012", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2022-03-01", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-20", peso: "500", raza: "Pardo Suizo", comentario: "" },
+    44→    44→  { id: "13", codigo: "V-013", categoria: "Vaca", estatus: "Activo", lote: "Lote C", fechaEntrada: "2021-12-10", causaEntrada: "Ingreso", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "Criando", proximaRevision: "2026-08-15", peso: "465", raza: "Holstein", comentario: "Cría de 3 meses." },
+    45→    45→  { id: "14", codigo: "V-014", categoria: "Vaca", estatus: "Activo", lote: "Lote C", fechaEntrada: "2021-09-25", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-12", peso: "488", raza: "Holstein", comentario: "" },
+    46→    46→  { id: "15", codigo: "V-015", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2021-06-14", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "2026-08-20", peso: "445", raza: "Jersey", comentario: "Preparación para servicio." },
+    47→    47→  { id: "16", codigo: "V-016", categoria: "Vaca", estatus: "Inactivo", lote: "Lote C", fechaEntrada: "2021-01-08", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "—", peso: "420", raza: "Pardo Suizo", comentario: "Baja temporal por lesión." },
+    48→    48→  { id: "17", codigo: "V-017", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2020-11-20", causaEntrada: "Ingreso", tecnico: "María García", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-30", peso: "515", raza: "Holstein", comentario: "Matriarca del hato." },
+    49→    49→
+    50→    50→  // --- Novillas (7) ---
+    51→    51→  { id: "18", codigo: "N-001", categoria: "Novilla", estatus: "Activo", lote: "Lote B", fechaEntrada: "2024-06-10", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "320", raza: "Holstein", comentario: "Primer servicio próximo." },
+    52→    52→  { id: "19", codigo: "N-002", categoria: "Novilla", estatus: "Activo", lote: "Lote B", fechaEntrada: "2024-04-15", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "En espera", estatusProductivo: "N/A", proximaRevision: "2026-07-25", peso: "305", raza: "Pardo Suizo", comentario: "" },
+    53→    53→  { id: "20", codigo: "N-003", categoria: "Novilla", estatus: "Activo", lote: "Lote C", fechaEntrada: "2024-01-22", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-08-10", peso: "340", raza: "Holstein", comentario: "Comprada para reemplazo." },
+    54→    54→  { id: "21", codigo: "N-004", categoria: "Novilla", estatus: "Activo", lote: "Lote C", fechaEntrada: "2023-10-05", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "295", raza: "Jersey", comentario: "" },
+    55→    55→  { id: "22", codigo: "N-005", categoria: "Novilla", estatus: "Activo", lote: "Lote C", fechaEntrada: "2023-07-18", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "En espera", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "280", raza: "Holstein", comentario: "En desarrollo." },
+    56→    56→  { id: "23", codigo: "N-006", categoria: "Novilla", estatus: "Activo", lote: "Lote D", fechaEntrada: "2023-03-30", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "310", raza: "Pardo Suizo", comentario: "" },
+    57→    57→  { id: "24", codigo: "N-007", categoria: "Novilla", estatus: "Inactivo", lote: "Lote D", fechaEntrada: "2022-12-01", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "—", peso: "275", raza: "Holstein", comentario: "En cuarentena." },
+    58→    58→
+    59→    59→  // --- Becerras (6) ---
+    60→    60→  { id: "25", codigo: "BC-001", categoria: "Becerra", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-11-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "145", raza: "Holstein", comentario: "Hija de V-001." },
+    61→    61→  { id: "26", codigo: "BC-002", categoria: "Becerra", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-09-15", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "130", raza: "Holstein", comentario: "" },
+    62→    62→  { id: "27", codigo: "BC-003", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-07-08", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "115", raza: "Pardo Suizo", comentario: "" },
+    63→    63→  { id: "28", codigo: "BC-004", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-04-22", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "98", raza: "Jersey", comentario: "" },
+    64→    64→  { id: "29", codigo: "BC-005", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-02-10", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "85", raza: "Holstein", comentario: "" },
+    65→    65→  { id: "30", codigo: "BC-006", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-12-01", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-15", peso: "70", raza: "Holstein", comentario: "" },
+    66→    66→
+    67→    67→  // --- Mautas (5) ---
+    68→    68→  { id: "31", codigo: "MT-001", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-08-15", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "210", raza: "Pardo Suizo", comentario: "" },
+    69→    69→  { id: "32", codigo: "MT-002", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-05-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "195", raza: "Holstein", comentario: "" },
+    70→    70→  { id: "33", codigo: "MT-003", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-02-28", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "220", raza: "Holstein", comentario: "" },
+    71→    71→  { id: "34", codigo: "MT-004", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2023-11-10", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-15", peso: "185", raza: "Jersey", comentario: "" },
+    72→    72→  { id: "35", codigo: "MT-005", categoria: "Mauta", estatus: "Inactivo", lote: "Lote D", fechaEntrada: "2023-08-01", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "—", peso: "175", raza: "Holstein", comentario: "En tratamiento." },
+    73→    73→
+    74→    74→  // --- Becerros (4) ---
+    75→    75→  { id: "36", codigo: "BCR-001", categoria: "Becerro", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-12-05", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "55", raza: "Holstein", comentario: "Hijo de V-004." },
+    76→    76→  { id: "37", codigo: "BCR-002", categoria: "Becerro", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-10-18", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "48", raza: "Holstein", comentario: "" },
+    77→    77→  { id: "38", codigo: "BCR-003", categoria: "Becerro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-06-22", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "38", raza: "Pardo Suizo", comentario: "" },
+    78→    78→  { id: "39", codigo: "BCR-004", categoria: "Becerro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-03-14", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "30", raza: "Jersey", comentario: "" },
+    79→    79→
+    80→    80→  // --- Mautes (3) ---
+    81→    81→  { id: "40", codigo: "MU-001", categoria: "Maute", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-09-01", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "240", raza: "Holstein", comentario: "" },
+    82→    82→  { id: "41", codigo: "MU-002", categoria: "Maute", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-06-15", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "225", raza: "Pardo Suizo", comentario: "" },
+    83→    83→  { id: "42", codigo: "MU-003", categoria: "Maute", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-01-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-15", peso: "210", raza: "Holstein", comentario: "" },
+    84→    84→
+    85→    85→  // --- Toros (3) ---
+    86→    86→  { id: "43", codigo: "T-001", categoria: "Toro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2023-02-14", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "720", raza: "Holstein", comentario: "Semental principal." },
+    87→    87→  { id: "44", codigo: "T-002", categoria: "Toro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2022-08-30", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "680", raza: "Pardo Suizo", comentario: "Reserva." },
+    88→    88→  { id: "45", codigo: "T-003", categoria: "Toro", estatus: "Inactivo", lote: "Lote D", fechaEntrada: "2021-05-10", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "—", peso: "650", raza: "Holstein", comentario: "Retirado del servicio." },
+    89→    89→];
+    90→    90→
+    91→    91→/* ------------------------------------------------------------------ */
+    92→    92→/*  Color helpers                                                      */
+    93→    93→/* ------------------------------------------------------------------ */
+    94→    94→
+    95→    95→const categoriaBadge: Record<string, string> = {
+    96→    96→  Vaca: "bg-emerald-100 text-emerald-700",
+    97→    97→  Novilla: "bg-teal-100 text-teal-700",
+    98→    98→  Toro: "bg-amber-100 text-amber-700",
+    99→    99→  Becerra: "bg-pink-100 text-pink-700",
+   100→   100→  Becerro: "bg-orange-100 text-orange-700",
+   101→   101→  Mauta: "bg-purple-100 text-purple-700",
+   102→   102→  Maute: "bg-indigo-100 text-indigo-700",
+   103→   103→};
+   104→   104→
+   105→   105→const estatusReproductivoBadge: Record<string, string> = {
+   106→   106→  "Vacía": "bg-red-50 text-red-600",
+   107→   107→  "Preñada": "bg-emerald-50 text-emerald-600",
+   108→   108→  "En espera": "bg-amber-50 text-amber-600",
+   109→   109→  "N/A": "bg-slate-100 text-slate-400",
+   110→   110→};
+   111→   111→
+   112→   112→const estatusProductivoBadge: Record<string, string> = {
+   113→   113→  "Ordeño": "bg-emerald-50 text-emerald-600",
+   114→   114→  "Seca": "bg-slate-100 text-slate-500",
+   115→   115→  "Criando": "bg-sky-50 text-sky-600",
+   116→   116→  "N/A": "bg-slate-100 text-slate-400",
+   117→   117→};
+   118→   118→
+   119→   119→/* ------------------------------------------------------------------ */
+   120→   120→/*  Component                                                          */
+   121→   121→/* ------------------------------------------------------------------ */
+   122→   122→
+   123→   123→export function LivestockTable() {
+   124→   124→  const [search, setSearch] = useState("");
+   125→   125→  const [filterCategoria, setFilterCategoria] = useState<string>("all");
+   126→   126→  const [filterLote, setFilterLote] = useState<string>("all");
+   127→   127→  const [filterEstatus, setFilterEstatus] = useState<string>("all");
+   128→   128→  const [filterReproductivo, setFilterReproductivo] = useState<string>("all");
+   129→   129→  const [filterProductivo, setFilterProductivo] = useState<string>("all");
+   130→   130→  const [selectedAnimal, setSelectedAnimal] = useState<Animal | null>(null);
+   131→   131→  const [detailOpen, setDetailOpen] = useState(false);
+   132→   132→  const [showFilters, setShowFilters] = useState(false);
+   133→   133→
+   134→   134→  /* unique options for filters */
+   135→   135→  const lotes = useMemo(() => [...new Set(MOCK_ANIMALS.map((a) => a.lote))].sort(), []);
+   136→   136→  const categorias = useMemo(() => [...new Set(MOCK_ANIMALS.map((a) => a.categoria))].sort(), []);
+   137→   137→
+   138→   138→  /* filtered data */
+   139→   139→  const filtered = useMemo(() => {
+   140→   140→    return MOCK_ANIMALS.filter((a) => {
+   141→   141→      if (search && !a.codigo.toLowerCase().includes(search.toLowerCase()) && !a.raza.toLowerCase().includes(search.toLowerCase())) return false;
+   142→   142→      if (filterCategoria !== "all" && a.categoria !== filterCategoria) return false;
+   143→   143→      if (filterLote !== "all" && a.lote !== filterLote) return false;
+   144→   144→      if (filterEstatus !== "all" && a.estatus !== filterEstatus) return false;
+   145→   145→      if (filterReproductivo !== "all" && a.estatusReproductivo !== filterReproductivo) return false;
+   146→   146→      if (filterProductivo !== "all" && a.estatusProductivo !== filterProductivo) return false;
+   147→   147→      return true;
+   148→   148→    });
+   149→   149→  }, [search, filterCategoria, filterLote, filterEstatus, filterReproductivo, filterProductivo]);
+   150→   150→
+   151→   151→  const activeFilters = [filterCategoria, filterLote, filterEstatus, filterReproductivo, filterProductivo].filter((f) => f !== "all").length;
+   152→   152→
+   153→   153→  const clearFilters = () => {
+   154→   154→    setFilterCategoria("all");
+   155→   155→    setFilterLote("all");
+   156→   156→    setFilterEstatus("all");
+   157→   157→    setFilterReproductivo("all");
+   158→   158→    setFilterProductivo("all");
+   159→   159→    setSearch("");
+   160→   160→  };
+   161→   161→
+   162→   162→  const openDetail = (animal: Animal) => {
+   163→   163→    setSelectedAnimal(animal);
+   164→   164→    setDetailOpen(true);
+   165→   165→  };
+   166→   166→
+   167→   167→  return (
+   168→   168→    <section aria-label="Inventario de ganado" className="flex flex-col gap-4">
+   169→   169→      {/* Header row */}
+   170→   170→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   171→   171→        <div>
+   172→   172→          <h2 className="text-base font-semibold text-slate-800">
+   173→   173→            Inventario de Ganado
+   174→   174→          </h2>
+   175→   175→          <p className="text-sm text-slate-400 mt-0.5">
+   176→   176→            Haga clic en una fila para ver el detalle completo del animal.
+   177→   177→          </p>
+   178→   178→        </div>
+   179→   179→        <div className="flex items-center gap-2">
+   180→   180→          <Badge variant="secondary" className="text-xs font-semibold tabular-nums">
+   181→   181→            {filtered.length} de {MOCK_ANIMALS.length} animales
+   182→   182→          </Badge>
+   183→   183→          <Button
+   184→   184→            variant="outline"
+   185→   185→            size="sm"
+   186→   186→            onClick={() => setShowFilters(!showFilters)}
+   187→   187→            className={`rounded-lg gap-1.5 ${showFilters ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "border-slate-200"}`}
+   188→   188→          >
+   189→   189→            <Filter className="w-3.5 h-3.5" />
+   190→   190→            Filtros
+   191→   191→            {activeFilters > 0 && (
+   192→   192→              <span className="ml-1 w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">
+   193→   193→                {activeFilters}
+   194→   194→              </span>
+   195→   195→            )}
+   196→   196→          </Button>
+   197→   197→        </div>
+   198→   198→      </div>
+   199→   199→
+   200→   200→      {/* Search + Filters */}
+   201→   201→      <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-4 flex flex-col gap-3">
+   202→   202→        {/* Search */}
+   203→   203→        <div className="relative">
+   204→   204→          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+   205→   205→          <Input
+   206→   206→            placeholder="Buscar por código o raza..."
+   207→   207→            value={search}
+   208→   208→            onChange={(e) => setSearch(e.target.value)}
+   209→   209→            className="pl-9 bg-slate-50/50 border-slate-200 focus-visible:border-emerald-400 focus-visible:ring-emerald-400/30 h-9"
+   210→   210→          />
+   211→   211→        </div>
+   212→   212→
+   213→   213→        {/* Filter row (collapsible) */}
+   214→   214→        {showFilters && (
+   215→   215→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
+   216→   216→            <div className="flex flex-col gap-1">
+   217→   217→              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
+   218→   218→                Categoría
+   219→   219→              </span>
+   220→   220→              <Select value={filterCategoria} onValueChange={setFilterCategoria}>
+   221→   221→                <SelectTrigger className="h-8 text-xs bg-slate-50/50 border-slate-200">
+   222→   222→                  <SelectValue placeholder="Todas" />
+   223→   223→                </SelectTrigger>
+   224→   224→                <SelectContent>
+   225→   225→                  <SelectItem value="all">Todas</SelectItem>
+   226→   226→                  {categorias.map((c) => (
+   227→   227→                    <SelectItem key={c} value={c}>{c}</SelectItem>
+   228→   228→                  ))}
+   229→   229→                </SelectContent>
+   230→   230→              </Select>
+   231→   231→            </div>
+   232→   232→
+   233→   233→            <div className="flex flex-col gap-1">
+   234→   234→              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
+   235→   235→                Lote
+   236→   236→              </span>
+   237→   237→              <Select value={filterLote} onValueChange={setFilterLote}>
+   238→   238→                <SelectTrigger className="h-8 text-xs bg-slate-50/50 border-slate-200">
+   239→   239→                  <SelectValue placeholder="Todos" />
+   240→   240→                </SelectTrigger>
+   241→   241→                <SelectContent>
+   242→   242→                  <SelectItem value="all">Todos</SelectItem>
+   243→   243→                  {lotes.map((l) => (
+   244→   244→                    <SelectItem key={l} value={l}>{l}</SelectItem>
+   245→   245→                  ))}
+   246→   246→                </SelectContent>
+   247→   247→              </Select>
+   248→   248→            </div>
+   249→   249→
+   250→   250→            <div className="flex flex-col gap-1">
+   251→   251→              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
+   252→   252→                Estatus
+   253→   253→              </span>
+   254→   254→              <Select value={filterEstatus} onValueChange={setFilterEstatus}>
+   255→   255→                <SelectTrigger className="h-8 text-xs bg-slate-50/50 border-slate-200">
+   256→   256→                  <SelectValue placeholder="Todos" />
+   257→   257→                </SelectTrigger>
+   258→   258→                <SelectContent>
+   259→   259→                  <SelectItem value="all">Todos</SelectItem>
+   260→   260→                  <SelectItem value="Activo">Activo</SelectItem>
+   261→   261→                  <SelectItem value="Inactivo">Inactivo</SelectItem>
+   262→   262→                </SelectContent>
+   263→   263→              </Select>
+   264→   264→            </div>
+   265→   265→
+   266→   266→            <div className="flex flex-col gap-1">
+   267→   267→              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
+   268→   268→                Reproductivo
+   269→   269→              </span>
+   270→   270→              <Select value={filterReproductivo} onValueChange={setFilterReproductivo}>
+   271→   271→                <SelectTrigger className="h-8 text-xs bg-slate-50/50 border-slate-200">
+   272→   272→                  <SelectValue placeholder="Todos" />
+   273→   273→                </SelectTrigger>
+   274→   274→                <SelectContent>
+   275→   275→                  <SelectItem value="all">Todos</SelectItem>
+   276→   276→                  <SelectItem value="Vacía">Vacía</SelectItem>
+   277→   277→                  <SelectItem value="Preñada">Preñada</SelectItem>
+   278→   278→                  <SelectItem value="En espera">En espera</SelectItem>
+   279→   279→                  <SelectItem value="N/A">N/A</SelectItem>
+   280→   280→                </SelectContent>
+   281→   281→              </Select>
+   282→   282→            </div>
+   283→   283→
+   284→   284→            <div className="flex flex-col gap-1">
+   285→   285→              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
+   286→   286→                Productivo
+   287→   287→              </span>
+   288→   288→              <Select value={filterProductivo} onValueChange={setFilterProductivo}>
+   289→   289→                <SelectTrigger className="h-8 text-xs bg-slate-50/50 border-slate-200">
+   290→   290→                  <SelectValue placeholder="Todos" />
+   291→   291→                </SelectTrigger>
+   292→   292→                <SelectContent>
+   293→   293→                  <SelectItem value="all">Todos</SelectItem>
+   294→   294→                  <SelectItem value="Ordeño">Ordeño</SelectItem>
+   295→   295→                  <SelectItem value="Seca">Seca</SelectItem>
+   296→   296→                  <SelectItem value="Criando">Criando</SelectItem>
+   297→   297→                  <SelectItem value="N/A">N/A</SelectItem>
+   298→   298→                </SelectContent>
+   299→   299→              </Select>
+   300→   300→            </div>
+   301→   301→          </div>
+   302→   302→        )}
+   303→   303→
+   304→   304→        {/* Active filter chips + clear */}
+   305→   305→        {activeFilters > 0 && (
+   306→   306→          <div className="flex flex-wrap items-center gap-2 pt-1">
+   307→   307→            {filterCategoria !== "all" && (
+   308→   308→              <Badge variant="outline" className="gap-1 text-xs pl-2 pr-1.5 py-0.5">
+   309→   309→                {filterCategoria}
+   310→   310→                <button onClick={() => setFilterCategoria("all")} className="ml-0.5 hover:text-red-500 transition-colors">
+   311→   311→                  <X className="w-3 h-3" />
+   312→   312→                </button>
+   313→   313→              </Badge>
+   314→   314→            )}
+   315→   315→            {filterLote !== "all" && (
+   316→   316→              <Badge variant="outline" className="gap-1 text-xs pl-2 pr-1.5 py-0.5">
+   317→   317→                {filterLote}
+   318→   318→                <button onClick={() => setFilterLote("all")} className="ml-0.5 hover:text-red-500 transition-colors">
+   319→   319→                  <X className="w-3 h-3" />
+   320→   320→                </button>
+   321→   321→              </Badge>
+   322→   322→            )}
+   323→   323→            {filterEstatus !== "all" && (
+   324→   324→              <Badge variant="outline" className="gap-1 text-xs pl-2 pr-1.5 py-0.5">
+   325→   325→                {filterEstatus}
+   326→   326→                <button onClick={() => setFilterEstatus("all")} className="ml-0.5 hover:text-red-500 transition-colors">
+   327→   327→                  <X className="w-3 h-3" />
+   328→   328→                </button>
+   329→   329→              </Badge>
+   330→   330→            )}
+   331→   331→            {filterReproductivo !== "all" && (
+   332→   332→              <Badge variant="outline" className="gap-1 text-xs pl-2 pr-1.5 py-0.5">
+   333→   333→                {filterReproductivo}
+   334→   334→                <button onClick={() => setFilterReproductivo("all")} className="ml-0.5 hover:text-red-500 transition-colors">
+   335→   335→                  <X className="w-3 h-3" />
+   336→   336→                </button>
+   337→   337→              </Badge>
+   338→   338→            )}
+   339→   339→            {filterProductivo !== "all" && (
+   340→   340→              <Badge variant="outline" className="gap-1 text-xs pl-2 pr-1.5 py-0.5">
+   341→   341→                {filterProductivo}
+   342→   342→                <button onClick={() => setFilterProductivo("all")} className="ml-0.5 hover:text-red-500 transition-colors">
+   343→   343→                  <X className="w-3 h-3" />
+   344→   344→                </button>
+   345→   345→              </Badge>
+   346→   346→            )}
+   347→   347→            <button
+   348→   348→              onClick={clearFilters}
+   349→   349→              className="text-xs text-slate-400 hover:text-red-500 transition-colors font-medium ml-1"
+   350→   350→            >
+   351→   351→              Limpiar todo
+   352→   352→            </button>
+   353→   353→          </div>
+   354→   354→        )}
+   355→   355→      </div>
+   356→   356→
+   357→   357→      {/* Table */}
+   358→   358→      <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+   359→   359→        <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+   360→   360→          <Table>
+   361→   361→            <TableHeader className="sticky top-0 bg-slate-50 z-10">
+   362→   362→              <TableRow className="border-slate-100 hover:bg-transparent">
+   363→   363→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-[100px]">
+   364→   364→                  Código
+   365→   365→                </TableHead>
+   366→   366→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+   367→   367→                  Categoría
+   368→   368→                </TableHead>
+   369→   369→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">
+   370→   370→                  Lote
+   371→   371→                </TableHead>
+   372→   372→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">
+   373→   373→                  Raza
+   374→   374→                </TableHead>
+   375→   375→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">
+   376→   376→                  Peso
+   377→   377→                </TableHead>
+   378→   378→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">
+   379→   379→                  Reprod.
+   380→   380→                </TableHead>
+   381→   381→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">
+   382→   382→                  Prod.
+   383→   383→                </TableHead>
+   384→   384→                <TableHead className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+   385→   385→                  Estatus
+   386→   386→                </TableHead>
+   387→   387→                <TableHead className="w-[50px]">
+   388→   388→                  <span className="sr-only">Ver</span>
+   389→   389→                </TableHead>
+   390→   390→              </TableRow>
+   391→   391→            </TableHeader>
+   392→   392→            <TableBody>
+   393→   393→              {filtered.length === 0 ? (
+   394→   394→                <TableRow>
+   395→   395→                  <TableCell colSpan={9} className="h-32 text-center">
+   396→   396→                    <p className="text-sm text-slate-400">
+   397→   397→                      No se encontraron animales con los filtros seleccionados.
+   398→   398→                    </p>
+   399→   399→                    {activeFilters > 0 && (
+   400→   400→                      <button
+   401→   401→                        onClick={clearFilters}
+   402→   402→                        className="text-sm text-emerald-600 hover:text-emerald-700 font-medium mt-1"
+   403→   403→                      >
+   404→   404→                        Limpiar filtros
+   405→   405→                      </button>
+   406→   406→                    )}
+   407→   407→                  </TableCell>
+   408→   408→                </TableRow>
+   409→   409→              ) : (
+   410→   410→                filtered.map((animal) => (
+   411→   411→                  <TableRow
+   412→   412→                    key={animal.id}
+   413→   413→                    className="border-slate-50 cursor-pointer hover:bg-emerald-50/40 transition-colors"
+   414→   414→                    onClick={() => openDetail(animal)}
+   415→   415→                  >
+   416→   416→                    <TableCell className="font-semibold text-slate-800 text-sm tabular-nums">
+   417→   417→                      {animal.codigo}
+   418→   418→                    </TableCell>
+   419→   419→                    <TableCell>
+   420→   420→                      <Badge
+   421→   421→                        className={`${categoriaBadge[animal.categoria] || "bg-slate-100 text-slate-600"} border-0 text-[11px] font-semibold`}
+   422→   422→                      >
+   423→   423→                        {animal.categoria}
+   424→   424→                      </Badge>
+   425→   425→                    </TableCell>
+   426→   426→                    <TableCell className="text-slate-600 text-sm hidden md:table-cell">
+   427→   427→                      {animal.lote}
+   428→   428→                    </TableCell>
+   429→   429→                    <TableCell className="text-slate-500 text-sm hidden lg:table-cell">
+   430→   430→                      {animal.raza}
+   431→   431→                    </TableCell>
+   432→   432→                    <TableCell className="text-slate-600 text-sm tabular-nums hidden sm:table-cell">
+   433→   433→                      {animal.peso} kg
+   434→   434→                    </TableCell>
+   435→   435→                    <TableCell className="hidden lg:table-cell">
+   436→   436→                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${estatusReproductivoBadge[animal.estatusReproductivo] || estatusReproductivoBadge["N/A"]}`}>
+   437→   437→                        {animal.estatusReproductivo}
+   438→   438→                      </span>
+   439→   439→                    </TableCell>
+   440→   440→                    <TableCell className="hidden lg:table-cell">
+   441→   441→                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${estatusProductivoBadge[animal.estatusProductivo] || estatusProductivoBadge["N/A"]}`}>
+   442→   442→                        {animal.estatusProductivo}
+   443→   443→                      </span>
+   444→   444→                    </TableCell>
+   445→   445→                    <TableCell>
+   446→   446→                      <span
+   447→   447→                        className={`inline-flex items-center gap-1 text-xs font-medium ${animal.estatus === "Activo" ? "text-emerald-600" : "text-slate-400"}`}
+   448→   448→                      >
+   449→   449→                        <span className={`w-1.5 h-1.5 rounded-full ${animal.estatus === "Activo" ? "bg-emerald-500" : "bg-slate-300"}`} />
+   450→   450→                        {animal.estatus}
+   451→   451→                      </span>
+   452→   452→                    </TableCell>
+   453→   453→                    <TableCell>
+   454→   454→                      <button
+   455→   455→                        onClick={(e) => {
+   456→   456→                          e.stopPropagation();
+   457→   457→                          openDetail(animal);
+   458→   458→                        }}
+   459→   459→                        className="p-1.5 rounded-lg hover:bg-emerald-100 text-slate-400 hover:text-emerald-600 transition-colors"
+   460→   460→                        aria-label={`Ver detalle de ${animal.codigo}`}
+   461→   461→                      >
+   462→   462→                        <Eye className="w-4 h-4" />
+   463→   463→                      </button>
+   464→   464→                    </TableCell>
+   465→   465→                  </TableRow>
+   466→   466→                ))
+   467→   467→              )}
+   468→   468→            </TableBody>
+   469→   469→          </Table>
+   470→   470→        </div>
+   471→   471→      </div>
+   472→   472→
+   473→   473→      {/* Detail Drawer */}
+   474→   474→      <AnimalDetailSheet
+   475→   475→        animal={selectedAnimal}
+   476→   476→        open={detailOpen}
+   477→   477→        onOpenChange={setDetailOpen}
+   478→   478→      />
+   479→   479→    </section>
+   480→   480→  );
+   481→   481→}

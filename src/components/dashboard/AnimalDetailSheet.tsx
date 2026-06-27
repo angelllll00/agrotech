@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -9,6 +10,8 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { RemoveAnimalDialog } from "./RemoveAnimalDialog";
 
 export interface Animal {
   id: string;
@@ -31,6 +34,7 @@ interface AnimalDetailSheetProps {
   animal: Animal | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onRemove?: (id: string, data: { causa: string; fecha: string; comentario: string }) => void;
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -72,105 +76,129 @@ export function AnimalDetailSheet({
   animal,
   open,
   onOpenChange,
+  onRemove,
 }: AnimalDetailSheetProps) {
+  const [removeOpen, setRemoveOpen] = useState(false);
+
   if (!animal) return null;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="sm:max-w-md w-full overflow-y-auto p-0"
-      >
-        {/* Header */}
-        <div className="bg-emerald-500 px-6 pt-8 pb-6">
-          <SheetHeader>
-            <SheetTitle className="text-white text-xl">
-              {animal.codigo}
-            </SheetTitle>
-            <SheetDescription className="text-emerald-100 text-sm">
-              Detalle completo del semoviente
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex gap-2 mt-4">
-            <Badge className={`${categoriaColor[animal.categoria] || "bg-slate-100 text-slate-600"} border-0 text-xs font-semibold`}>
-              {animal.categoria}
-            </Badge>
-            <Badge
-              variant="outline"
-              className={animal.estatus === "Activo"
-                ? "bg-emerald-100/80 text-emerald-700 border-emerald-300 text-xs"
-                : "bg-slate-100 text-slate-500 border-slate-300 text-xs"
-              }
-            >
-              {animal.estatus}
-            </Badge>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="p-6 flex flex-col gap-5">
-          {/* General */}
-          <div>
-            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-              Datos Generales
-            </h4>
-            <div className="grid grid-cols-2 gap-4">
-              <InfoRow label="Código" value={animal.codigo} />
-              <InfoRow label="Lote" value={animal.lote} />
-              <InfoRow label="Raza" value={animal.raza} />
-              <InfoRow label="Peso (kg)" value={animal.peso} />
-              <InfoRow label="Fecha de Entrada" value={animal.fechaEntrada} />
-              <InfoRow label="Causa de Entrada" value={animal.causaEntrada} />
-              <InfoRow label="Técnico" value={animal.tecnico} />
-              <InfoRow label="Próxima Revisión" value={animal.proximaRevision} />
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent
+          side="right"
+          className="sm:max-w-md w-full overflow-y-auto p-0"
+        >
+          {/* Header */}
+          <div className="bg-emerald-500 px-6 pt-8 pb-6">
+            <SheetHeader>
+              <SheetTitle className="text-white text-xl">
+                {animal.codigo}
+              </SheetTitle>
+              <SheetDescription className="text-emerald-100 text-sm">
+                Detalle completo del semoviente
+              </SheetDescription>
+            </SheetHeader>
+            <div className="flex gap-2 mt-4">
+              <Badge className={`${categoriaColor[animal.categoria] || "bg-slate-100 text-slate-600"} border-0 text-xs font-semibold`}>
+                {animal.categoria}
+              </Badge>
+              <Badge
+                variant="outline"
+                className={animal.estatus === "Activo"
+                  ? "bg-emerald-100/80 text-emerald-700 border-emerald-300 text-xs"
+                  : "bg-slate-100 text-slate-500 border-slate-300 text-xs"
+                }
+              >
+                {animal.estatus}
+              </Badge>
             </div>
           </div>
 
-          <Separator />
-
-          {/* Reproductivo */}
-          <div>
-            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-              Estado Reproductivo
-            </h4>
-            <Badge
-              variant="outline"
-              className={`${reproductivoColor[animal.estatusReproductivo] || reproductivoColor["N/A"]} text-sm px-3 py-1`}
-            >
-              {animal.estatusReproductivo}
-            </Badge>
-          </div>
-
-          <Separator />
-
-          {/* Productivo */}
-          <div>
-            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-              Estado Productivo
-            </h4>
-            <Badge
-              variant="outline"
-              className={`${productivoColor[animal.estatusProductivo] || productivoColor["N/A"]} text-sm px-3 py-1`}
-            >
-              {animal.estatusProductivo}
-            </Badge>
-          </div>
-
-          {animal.comentario && (
-            <>
-              <Separator />
-              <div>
-                <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-                  Comentario
-                </h4>
-                <p className="text-sm text-slate-600 leading-relaxed bg-slate-50 rounded-lg p-3">
-                  {animal.comentario}
-                </p>
+          {/* Body */}
+          <div className="p-6 flex flex-col gap-5">
+            {/* General */}
+            <div>
+              <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                Datos Generales
+              </h4>
+              <div className="grid grid-cols-2 gap-4">
+                <InfoRow label="Código" value={animal.codigo} />
+                <InfoRow label="Lote" value={animal.lote} />
+                <InfoRow label="Raza" value={animal.raza} />
+                <InfoRow label="Peso (kg)" value={animal.peso} />
+                <InfoRow label="Fecha de Entrada" value={animal.fechaEntrada} />
+                <InfoRow label="Causa de Entrada" value={animal.causaEntrada} />
+                <InfoRow label="Técnico" value={animal.tecnico} />
+                <InfoRow label="Próxima Revisión" value={animal.proximaRevision} />
               </div>
-            </>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
+            </div>
+
+            <Separator />
+
+            {/* Reproductivo */}
+            <div>
+              <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                Estado Reproductivo
+              </h4>
+              <Badge
+                variant="outline"
+                className={`${reproductivoColor[animal.estatusReproductivo] || reproductivoColor["N/A"]} text-sm px-3 py-1`}
+              >
+                {animal.estatusReproductivo}
+              </Badge>
+            </div>
+
+            <Separator />
+
+            {/* Productivo */}
+            <div>
+              <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                Estado Productivo
+              </h4>
+              <Badge
+                variant="outline"
+                className={`${productivoColor[animal.estatusProductivo] || productivoColor["N/A"]} text-sm px-3 py-1`}
+              >
+                {animal.estatusProductivo}
+              </Badge>
+            </div>
+
+            {animal.comentario && (
+              <>
+                <Separator />
+                <div>
+                  <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                    Comentario
+                  </h4>
+                  <p className="text-sm text-slate-600 leading-relaxed bg-slate-50 rounded-lg p-3">
+                    {animal.comentario}
+                  </p>
+                </div>
+              </>
+            )}
+
+            {/* Dar de Baja button */}
+            <Separator />
+            <Button
+              variant="outline"
+              className="w-full rounded-lg border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors gap-2"
+              onClick={() => setRemoveOpen(true)}
+            >
+              Dar de Baja
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <RemoveAnimalDialog
+        animal={animal}
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
+        onConfirm={(data) => {
+          onRemove?.(animal.id, data);
+        }}
+      />
+    </>
   );
 }

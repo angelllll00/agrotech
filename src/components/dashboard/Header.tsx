@@ -21,7 +21,7 @@ export function Header({ onScrollToForm }: HeaderProps) {
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Bienvenido</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Angel Lezama — Panel de Gestión Ganadera
+            Panel de Gestión Ganadera
           </p>
         </div>
 

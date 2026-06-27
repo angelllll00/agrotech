@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Search, Filter, ChevronDown, Eye, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -158,6 +158,24 @@ export function LivestockTable() {
     setFilterProductivo("all");
     setSearch("");
   };
+
+  /* tabbed pagination */
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const pageTabs = Array.from({ length: totalPages }, (_, i) => {
+    const start = i * ITEMS_PER_PAGE + 1;
+    const end = Math.min((i + 1) * ITEMS_PER_PAGE, filtered.length);
+    return { page: i + 1, label: `${start}-${end}` };
+  });
+  const paginatedData = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+
+  /* reset page when filters change */
+  const prevFilterRef = useRef("");
+  if (prevFilterRef.current !== `${search}-${filterCategoria}-${filterLote}-${filterEstatus}-${filterReproductivo}-${filterProductivo}`) {
+    prevFilterRef.current = `${search}-${filterCategoria}-${filterLote}-${filterEstatus}-${filterReproductivo}-${filterProductivo}`;
+    setCurrentPage(1);
+  }
 
   const openDetail = (animal: Animal) => {
     setSelectedAnimal(animal);
@@ -354,6 +372,43 @@ export function LivestockTable() {
         )}
       </div>
 
+      {/* Category tabs */}
+      <div className="flex gap-1 overflow-x-auto no-scrollbar">
+        <button
+          onClick={() => setFilterCategoria("all")}
+          className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${filterCategoria === "all" ? "bg-emerald-500 text-white" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
+        >
+          Todos ({MOCK_ANIMALS.length})
+        </button>
+        {categorias.map((c) => {
+          const count = MOCK_ANIMALS.filter((a) => a.categoria === c).length;
+          return (
+            <button
+              key={c}
+              onClick={() => setFilterCategoria(c)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${filterCategoria === c ? "bg-emerald-500 text-white" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
+            >
+              {c} ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Pagination tabs */}
+      {filtered.length > 10 && (
+        <div className="flex gap-1 overflow-x-auto no-scrollbar">
+          {pageTabs.map((tab) => (
+            <button
+              key={tab.page}
+              onClick={() => setCurrentPage(tab.page)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${currentPage === tab.page ? "bg-slate-800 text-white" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
@@ -390,7 +445,7 @@ export function LivestockTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.length === 0 ? (
+              {paginatedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={9} className="h-32 text-center">
                     <p className="text-sm text-slate-400">
@@ -407,7 +462,7 @@ export function LivestockTable() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((animal) => (
+                paginatedData.map((animal) => (
                   <TableRow
                     key={animal.id}
                     className="border-slate-50 cursor-pointer hover:bg-emerald-50/40 transition-colors"

@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ESPECIES, getCategorias } from "@/data/species";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -20,6 +21,7 @@ import {
 
 export interface AnimalFormData {
   codigo: string;
+  especie: string;
   categoria: string;
   estatus: string;
   lote: string;
@@ -40,6 +42,7 @@ export function AddAnimalForm() {
   const [keepData, setKeepData] = useState(false);
   const [form, setForm] = useState<AnimalFormData>({
     codigo: "",
+    especie: "",
     categoria: "",
     estatus: "",
     lote: "",
@@ -52,6 +55,8 @@ export function AddAnimalForm() {
     proximaRevision: "",
   });
 
+  const categoriasDisponibles = form.especie ? getCategorias(form.especie) : [];
+
   const handleChange = (
     field: keyof AnimalFormData,
     value: string
@@ -59,10 +64,15 @@ export function AddAnimalForm() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleEspecieChange = (value: string) => {
+    setForm((prev) => ({ ...prev, especie: value, categoria: "" }));
+  };
+
   const handleReset = () => {
     if (keepData) return;
     setForm({
       codigo: "",
+      especie: "",
       categoria: "",
       estatus: "",
       lote: "",
@@ -78,7 +88,6 @@ export function AddAnimalForm() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Ready for Supabase integration
     console.log("Animal data:", form);
   };
 
@@ -114,26 +123,43 @@ export function AddAnimalForm() {
             />
           </div>
 
-          {/* Categoría */}
+          {/* Especie */}
           <div className="flex flex-col gap-1.5">
             <Label className="text-slate-500 text-xs font-medium">
-              Categoría
+              Especie <span className="text-red-500">*</span>
+            </Label>
+            <Select
+              value={form.especie}
+              onValueChange={handleEspecieChange}
+            >
+              <SelectTrigger className="w-full bg-slate-50/50 border-slate-200 focus:ring-emerald-400/30">
+                <SelectValue placeholder="Seleccione especie..." />
+              </SelectTrigger>
+              <SelectContent>
+                {ESPECIES.map((e) => (
+                  <SelectItem key={e} value={e}>{e}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Categoría (depends on especie) */}
+          <div className="flex flex-col gap-1.5">
+            <Label className="text-slate-500 text-xs font-medium">
+              Categoría <span className="text-red-500">*</span>
             </Label>
             <Select
               value={form.categoria}
               onValueChange={(v) => handleChange("categoria", v)}
+              disabled={!form.especie}
             >
-              <SelectTrigger className="w-full bg-slate-50/50 border-slate-200 focus:ring-emerald-400/30">
-                <SelectValue placeholder="Seleccione..." />
+              <SelectTrigger className={`w-full bg-slate-50/50 border-slate-200 focus:ring-emerald-400/30 ${!form.especie ? "opacity-50 cursor-not-allowed" : ""}`}>
+                <SelectValue placeholder={form.especie ? "Seleccione categoría..." : "Seleccione especie primero"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="vaca">Vaca</SelectItem>
-                <SelectItem value="novilla">Novilla</SelectItem>
-                <SelectItem value="toro">Toro</SelectItem>
-                <SelectItem value="becerra">Becerra</SelectItem>
-                <SelectItem value="becerro">Becerro</SelectItem>
-                <SelectItem value="mauta">Mauta</SelectItem>
-                <SelectItem value="maute">Maute</SelectItem>
+                {categoriasDisponibles.map((c) => (
+                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -325,6 +351,7 @@ export function AddAnimalForm() {
             </Button>
             <Button
               type="submit"
+              disabled={!form.especie || !form.categoria}
               className="rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm"
             >
               Guardar

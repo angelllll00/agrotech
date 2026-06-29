@@ -16,6 +16,7 @@ import { RemoveAnimalDialog } from "./RemoveAnimalDialog";
 export interface Animal {
   id: string;
   codigo: string;
+  especie: string;
   categoria: string;
   estatus: string;
   lote: string;
@@ -124,6 +125,7 @@ export function AnimalDetailSheet({
               </h4>
               <div className="grid grid-cols-2 gap-4">
                 <InfoRow label="Código" value={animal.codigo} />
+                <InfoRow label="Especie" value={animal.especie} />
                 <InfoRow label="Lote" value={animal.lote} />
                 <InfoRow label="Raza" value={animal.raza} />
                 <InfoRow label="Peso (kg)" value={animal.peso} />

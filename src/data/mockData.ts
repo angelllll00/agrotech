@@ -66,6 +66,70 @@ const BOVINOS: Animal[] = [
 ];
 
 /* ------------------------------------------------------------------ */
+/*  Bufalinos (6)                                                       */
+/* ------------------------------------------------------------------ */
+
+const BUFALINOS: Animal[] = [
+  { id: "61", codigo: "BF-001", especie: "Bufalino", categoria: "Búfala", estatus: "Activo", lote: "Lote E", fechaEntrada: "2023-04-10", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "Ordeño", proximaRevision: "2026-08-01", peso: "620", raza: "Murrah", comentario: "Alta producción de leche." },
+  { id: "62", codigo: "BF-002", especie: "Bufalino", categoria: "Búfala", estatus: "Activo", lote: "Lote E", fechaEntrada: "2022-09-18", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "Ordeño", proximaRevision: "2026-07-20", peso: "595", raza: "Murrah", comentario: "Segunda lactancia." },
+  { id: "63", codigo: "BF-003", especie: "Bufalino", categoria: "Búfala", estatus: "Activo", lote: "Lote E", fechaEntrada: "2022-03-05", causaEntrada: "Ingreso", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "Seca", proximaRevision: "2026-08-15", peso: "570", raza: "Jaffrabadi", comentario: "Periodo seco." },
+  { id: "64", codigo: "BF-004", especie: "Bufalino", categoria: "Búfalo", estatus: "Activo", lote: "Lote E", fechaEntrada: "2023-01-20", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-10", peso: "750", raza: "Murrah", comentario: "Semental." },
+  { id: "65", codigo: "BF-005", especie: "Bufalino", categoria: "Ternera", estatus: "Activo", lote: "Lote E", fechaEntrada: "2025-10-12", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "120", raza: "Murrah", comentario: "Hija de BF-001." },
+  { id: "66", codigo: "BF-006", especie: "Bufalino", categoria: "Ternero", estatus: "Activo", lote: "Lote E", fechaEntrada: "2026-02-28", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "85", raza: "Murrah", comentario: "Hijo de BF-002." },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Equinos (6)                                                        */
+/* ------------------------------------------------------------------ */
+
+const EQUINOS: Animal[] = [
+  { id: "67", codigo: "EQ-001", especie: "Equino", categoria: "Caballo", estatus: "Activo", lote: "Lote F", fechaEntrada: "2022-06-15", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "450", raza: "Pura Sangre", comentario: "Semental principal." },
+  { id: "68", codigo: "EQ-002", especie: "Equino", categoria: "Caballo", estatus: "Activo", lote: "Lote F", fechaEntrada: "2023-11-20", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "420", raza: "Criollo", comentario: "Caballo de trabajo." },
+  { id: "69", codigo: "EQ-003", especie: "Equino", categoria: "Yegua", estatus: "Activo", lote: "Lote F", fechaEntrada: "2021-09-10", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "400", raza: "Pura Sangre", comentario: "Dos crías previas." },
+  { id: "70", codigo: "EQ-004", especie: "Equino", categoria: "Yegua", estatus: "Activo", lote: "Lote F", fechaEntrada: "2023-03-08", causaEntrada: "Ingreso", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-07-25", peso: "380", raza: "Criollo", comentario: "" },
+  { id: "71", codigo: "EQ-005", especie: "Equino", categoria: "Potro", estatus: "Activo", lote: "Lote F", fechaEntrada: "2025-05-22", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "180", raza: "Pura Sangre", comentario: "Hijo de EQ-003." },
+  { id: "72", codigo: "EQ-006", especie: "Equino", categoria: "Potranca", estatus: "Activo", lote: "Lote F", fechaEntrada: "2026-01-15", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "95", raza: "Criollo", comentario: "Hija de EQ-004." },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Ovinos (6)                                                         */
+/* ------------------------------------------------------------------ */
+
+const OVINOS: Animal[] = [
+  { id: "73", codigo: "OV-001", especie: "Ovino", categoria: "Oveja", estatus: "Activo", lote: "Lote G", fechaEntrada: "2023-07-12", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "55", raza: "Merino", comentario: "Reproductora principal." },
+  { id: "74", codigo: "OV-002", especie: "Ovino", categoria: "Oveja", estatus: "Activo", lote: "Lote G", fechaEntrada: "2023-02-28", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "50", raza: "Pelibuey", comentario: "" },
+  { id: "75", codigo: "OV-003", especie: "Ovino", categoria: "Carnero", estatus: "Activo", lote: "Lote G", fechaEntrada: "2022-10-15", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "75", raza: "Merino", comentario: "Semental." },
+  { id: "76", codigo: "OV-004", especie: "Ovino", categoria: "Borrega", estatus: "Activo", lote: "Lote G", fechaEntrada: "2024-08-05", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "35", raza: "Pelibuey", comentario: "" },
+  { id: "77", codigo: "OV-005", especie: "Ovino", categoria: "Cordero", estatus: "Activo", lote: "Lote G", fechaEntrada: "2026-03-10", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "18", raza: "Merino", comentario: "Hijo de OV-001." },
+  { id: "78", codigo: "OV-006", especie: "Ovino", categoria: "Borrego", estatus: "Activo", lote: "Lote G", fechaEntrada: "2025-06-18", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "40", raza: "Merino", comentario: "" },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Caprinos (5)                                                       */
+/* ------------------------------------------------------------------ */
+
+const CAPRINOS: Animal[] = [
+  { id: "79", codigo: "CP-001", especie: "Caprino", categoria: "Cabra", estatus: "Activo", lote: "Lote H", fechaEntrada: "2023-05-20", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "45", raza: "Alpina", comentario: "Reproductora." },
+  { id: "80", codigo: "CP-002", especie: "Caprino", categoria: "Cabra", estatus: "Activo", lote: "Lote H", fechaEntrada: "2022-12-10", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "42", raza: "Saanen", comentario: "Alta producción lechera." },
+  { id: "81", codigo: "CP-003", especie: "Caprino", categoria: "Macho Cabrío", estatus: "Activo", lote: "Lote H", fechaEntrada: "2023-01-15", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "65", raza: "Alpina", comentario: "Semental." },
+  { id: "82", codigo: "CP-004", especie: "Caprino", categoria: "Cabrita", estatus: "Activo", lote: "Lote H", fechaEntrada: "2026-02-10", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "12", raza: "Saanen", comentario: "Hija de CP-002." },
+  { id: "83", codigo: "CP-005", especie: "Caprino", categoria: "Cabrito", estatus: "Activo", lote: "Lote H", fechaEntrada: "2026-04-20", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "10", raza: "Alpina", comentario: "Hijo de CP-001." },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Porcinos (6)                                                       */
+/* ------------------------------------------------------------------ */
+
+const PORCINOS: Animal[] = [
+  { id: "84", codigo: "PC-001", especie: "Porcino", categoria: "Cerda", estatus: "Activo", lote: "Lote I", fechaEntrada: "2023-06-01", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "180", raza: "Landrace", comentario: "Tres camadas previas." },
+  { id: "85", codigo: "PC-002", especie: "Porcino", categoria: "Cerda", estatus: "Activo", lote: "Lote I", fechaEntrada: "2022-11-20", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "165", raza: "Yorkshire", comentario: "En gestación." },
+  { id: "86", codigo: "PC-003", especie: "Porcino", categoria: "Verraco", estatus: "Activo", lote: "Lote I", fechaEntrada: "2023-02-10", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "280", raza: "Duroc", comentario: "Semental principal." },
+  { id: "87", codigo: "PC-004", especie: "Porcino", categoria: "Lechona", estatus: "Activo", lote: "Lote I", fechaEntrada: "2026-01-15", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "25", raza: "Landrace", comentario: "Hija de PC-001." },
+  { id: "88", codigo: "PC-005", especie: "Porcino", categoria: "Lechón", estatus: "Activo", lote: "Lote I", fechaEntrada: "2026-04-01", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "15", raza: "Duroc", comentario: "Hijo de PC-002." },
+  { id: "89", codigo: "PC-006", especie: "Porcino", categoria: "Cochino", estatus: "Activo", lote: "Lote I", fechaEntrada: "2025-09-10", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "85", raza: "Yorkshire", comentario: "En fase de engorde." },
+];
+
+/* ------------------------------------------------------------------ */
 /*  Felinos (8)                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -98,7 +162,7 @@ const CANINOS: Animal[] = [
 /*  All animals combined                                               */
 /* ------------------------------------------------------------------ */
 
-export const ALL_ANIMALS: Animal[] = [...BOVINOS, ...FELINOS, ...CANINOS];
+export const ALL_ANIMALS: Animal[] = [...BOVINOS, ...BUFALINOS, ...EQUINOS, ...OVINOS, ...CAPRINOS, ...PORCINOS, ...FELINOS, ...CANINOS];
 
 /* ------------------------------------------------------------------ */
 /*  Movimientos                                                        */
@@ -155,4 +219,25 @@ export const MOCK_MOVIMIENTOS: Movimiento[] = [
   { id: "m31", fecha: "2026-04-05", hora: "07:30", codigo: "C-007", especie: "Canino", categoria: "Cachorra", tipo: "Ingreso", causa: "Nacimiento", tecnico: "Juan Pérez", comentario: "Camada de C-004" },
   // Bajas Caninos
   { id: "m32", fecha: "2026-06-10", hora: "10:00", codigo: "C-005", especie: "Canino", categoria: "Cachorro", tipo: "Baja", causa: "Venta", tecnico: "Carlos Méndez", comentario: "Venta a finca vecina" },
+  // Ingresos Bufalinos
+  { id: "m33", fecha: "2023-04-10", hora: "09:00", codigo: "BF-001", especie: "Bufalino", categoria: "Búfala", tipo: "Ingreso", causa: "Compra", tecnico: "Carlos Méndez", comentario: "Importada de Colombia" },
+  { id: "m34", fecha: "2022-09-18", hora: "08:30", codigo: "BF-002", especie: "Bufalino", categoria: "Búfala", tipo: "Ingreso", causa: "Compra", tecnico: "María García", comentario: "Fería ganadera de Portuguesa" },
+  { id: "m35", fecha: "2025-10-12", hora: "06:00", codigo: "BF-005", especie: "Bufalino", categoria: "Ternera", tipo: "Ingreso", causa: "Nacimiento", tecnico: "María García", comentario: "Parto normal" },
+  // Ingresos Equinos
+  { id: "m36", fecha: "2022-06-15", hora: "10:00", codigo: "EQ-001", especie: "Equino", categoria: "Caballo", tipo: "Ingreso", causa: "Compra", tecnico: "Carlos Méndez", comentario: "Caballo de silla" },
+  { id: "m37", fecha: "2025-05-22", hora: "05:30", codigo: "EQ-005", especie: "Equino", categoria: "Potro", tipo: "Ingreso", causa: "Nacimiento", tecnico: "María García", comentario: "Cría de Yegua EQ-003" },
+  // Ingresos Ovinos
+  { id: "m38", fecha: "2023-07-12", hora: "08:00", codigo: "OV-001", especie: "Ovino", categoria: "Oveja", tipo: "Ingreso", causa: "Compra", tecnico: "María García", comentario: "Lote de 3 ovejas Merino" },
+  { id: "m39", fecha: "2026-03-10", hora: "07:00", codigo: "OV-005", especie: "Ovino", categoria: "Cordero", tipo: "Ingreso", causa: "Nacimiento", tecnico: "Carlos Méndez", comentario: "Parto gemelar" },
+  // Bajas Ovinos
+  { id: "m40", fecha: "2026-05-15", hora: "09:00", codigo: "OV-002", especie: "Ovino", categoria: "Oveja", tipo: "Baja", causa: "Venta", tecnico: "Juan Pérez", comentario: "Venta a hato vecino" },
+  // Ingresos Caprinos
+  { id: "m41", fecha: "2023-05-20", hora: "09:30", codigo: "CP-001", especie: "Caprino", categoria: "Cabra", tipo: "Ingreso", causa: "Compra", tecnico: "María García", comentario: "Lote de 2 cabras Alpinas" },
+  { id: "m42", fecha: "2026-02-10", hora: "06:30", codigo: "CP-004", especie: "Caprino", categoria: "Cabrita", tipo: "Ingreso", causa: "Nacimiento", tecnico: "María García", comentario: "Nacimiento sin complicaciones" },
+  // Ingresos Porcinos
+  { id: "m43", fecha: "2023-06-01", hora: "08:00", codigo: "PC-001", especie: "Porcino", categoria: "Cerda", tipo: "Ingreso", causa: "Compra", tecnico: "María García", comentario: "Granja El Porvenir" },
+  { id: "m44", fecha: "2023-02-10", hora: "09:00", codigo: "PC-003", especie: "Porcino", categoria: "Verraco", tipo: "Ingreso", causa: "Compra", tecnico: "Juan Pérez", comentario: "Semental Duroc certificado" },
+  { id: "m45", fecha: "2026-01-15", hora: "07:00", codigo: "PC-004", especie: "Porcino", categoria: "Lechona", tipo: "Ingreso", causa: "Nacimiento", tecnico: "María García", comentario: "Camada de 6 lechones" },
+  // Bajas Porcinos
+  { id: "m46", fecha: "2026-06-18", hora: "10:30", codigo: "PC-006", especie: "Porcino", categoria: "Cochino", tipo: "Baja", causa: "Venta", tecnico: "Carlos Méndez", comentario: "Venta para sacrificio" },
 ];

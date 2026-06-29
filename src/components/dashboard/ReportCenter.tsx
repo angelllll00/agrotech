@@ -561,44 +561,52 @@ function DetailView({ reportKey }: { reportKey: string }) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Print body generator (standalone, usable from anywhere)           */
+/* ------------------------------------------------------------------ */
+
+function getPrintBody(reportKey: string): string {
+  switch (reportKey) {
+    case "categoria": {
+      const d = reportCategoria();
+      return `<h2>Inventario por Categoría</h2><table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
+    }
+    case "lote": {
+      const d = reportLote();
+      return `<h2>Animales por Lote</h2><table><tr><th>Lote</th><th class="right">Total</th><th class="right">Activos</th><th class="right">Inactivos</th></tr>${d.map((r) => `<tr><td>${r.lote}</td><td class="right">${r.total}</td><td class="right">${r.activos}</td><td class="right">${r.inactivos}</td></tr>`).join("")}</table>`;
+    }
+    case "reproductivo": {
+      const d = reportReproductivo();
+      return `<h2>Situación Reproductiva</h2><table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td><span class="badge badge-green">Preñada</span></td><td class="right">${d["Preñada"] || 0}</td></tr><tr><td><span class="badge badge-red">Vacía</span></td><td class="right">${d["Vacía"] || 0}</td></tr><tr><td><span class="badge badge-amber">En espera</span></td><td class="right">${d["En espera"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total vientres</td><td class="right">${d.total}</td></tr></table>`;
+    }
+    case "productivo": {
+      const d = reportProductivo();
+      return `<h2>Situación Productiva</h2><table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td><span class="badge badge-green">Ordeño</span></td><td class="right">${d["Ordeño"] || 0}</td></tr><tr><td><span class="badge badge-slate">Seca</span></td><td class="right">${d["Seca"] || 0}</td></tr><tr><td><span class="badge badge-green">Criando</span></td><td class="right">${d["Criando"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total animales productivos</td><td class="right">${d.total}</td></tr></table>`;
+    }
+    case "peso": {
+      const d = reportPeso();
+      return `<h2>Análisis de Peso</h2><table><tr><th>Categoría</th><th class="right">Animales</th><th class="right">Prom. (kg)</th><th class="right">Mín (kg)</th><th class="right">Máx (kg)</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.count}</td><td class="right">${r.promedio}</td><td class="right">${r.min}</td><td class="right">${r.max}</td></tr>`).join("")}</table>`;
+    }
+    case "raza": {
+      const d = reportRaza();
+      return `<h2>Distribución por Raza</h2><table><tr><th>Raza</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.raza}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
+    }
+    case "movimientos": {
+      const movs = reportMovimientos();
+      const ingresos = movs.filter((m) => m.tipo === "Ingreso").length;
+      const bajas = movs.filter((m) => m.tipo === "Baja").length;
+      return `<h2>Movimientos (Ingresos y Bajas)</h2><table><tr><th>Fecha</th><th>Hora</th><th>Código</th><th>Especie</th><th>Tipo</th><th>Causa</th><th>Técnico</th><th>Comentario</th></tr>${movs.map((m) => `<tr><td>${m.fecha}</td><td>${m.hora}</td><td>${m.codigo}</td><td>${m.especie}</td><td><span class="badge ${m.tipo === "Ingreso" ? "badge-green" : "badge-red"}">${m.tipo}</span></td><td>${m.causa}</td><td>${m.tecnico}</td><td>${m.comentario || "—"}</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td colspan="2">Total</td><td colspan="6">${ingresos} ingresos / ${bajas} bajas</td></tr></table>`;
+    }
+    default:
+      return "";
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /*  Report Card (preview + click to expand)                            */
 /* ------------------------------------------------------------------ */
 
 function ReportCard({ report, onExpand }: { report: (typeof REPORTS)[number]; onExpand: () => void }) {
   const Icon = report.icon;
-
-  const getPrintBody = (): string => {
-    switch (report.key) {
-      case "categoria": {
-        const d = reportCategoria();
-        return `<table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
-      }
-      case "lote": {
-        const d = reportLote();
-        return `<table><tr><th>Lote</th><th class="right">Total</th><th class="right">Activos</th><th class="right">Inactivos</th></tr>${d.map((r) => `<tr><td>${r.lote}</td><td class="right">${r.total}</td><td class="right">${r.activos}</td><td class="right">${r.inactivos}</td></tr>`).join("")}</table>`;
-      }
-      case "reproductivo": {
-        const d = reportReproductivo();
-        return `<table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td>Preñada</td><td class="right">${d["Preñada"] || 0}</td></tr><tr><td>Vacía</td><td class="right">${d["Vacía"] || 0}</td></tr><tr><td>En espera</td><td class="right">${d["En espera"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${d.total}</td></tr></table>`;
-      }
-      case "productivo": {
-        const d = reportProductivo();
-        return `<table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td>Ordeño</td><td class="right">${d["Ordeño"] || 0}</td></tr><tr><td>Seca</td><td class="right">${d["Seca"] || 0}</td></tr><tr><td>Criando</td><td class="right">${d["Criando"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${d.total}</td></tr></table>`;
-      }
-      case "peso": {
-        const d = reportPeso();
-        return `<table><tr><th>Categoría</th><th class="right">Animales</th><th class="right">Prom. (kg)</th><th class="right">Mín</th><th class="right">Máx</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.count}</td><td class="right">${r.promedio}</td><td class="right">${r.min}</td><td class="right">${r.max}</td></tr>`).join("")}</table>`;
-      }
-      case "raza": {
-        const d = reportRaza();
-        return `<table><tr><th>Raza</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.raza}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
-      }
-      case "movimientos": {
-        const movs = reportMovimientos();
-        return `<table><tr><th>Fecha</th><th>Hora</th><th>Código</th><th>Especie</th><th>Tipo</th><th>Causa</th><th>Técnico</th><th>Comentario</th></tr>${movs.map((m) => `<tr><td>${m.fecha}</td><td>${m.hora}</td><td>${m.codigo}</td><td>${m.especie}</td><td><span class="badge ${m.tipo === "Ingreso" ? "badge-green" : "badge-red"}">${m.tipo}</span></td><td>${m.causa}</td><td>${m.tecnico}</td><td>${m.comentario || "—"}</td></tr>`).join("")}</table>`;
-      }
-    }
-  };
 
   return (
     <div
@@ -681,8 +689,10 @@ export function ReportCenter() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  if (!expandedDef) return;
-                  printSingle(expandedDef.title, getPrintBody());
+                  if (!expandedReport) return;
+                  const def = REPORTS.find((r) => r.key === expandedReport);
+                  if (!def) return;
+                  printSingle(def.title, getPrintBody(expandedReport));
                 }}
                 className="gap-1.5 text-xs"
               >

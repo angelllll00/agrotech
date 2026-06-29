@@ -1,0 +1,632 @@
+     1→"use client";
+     2→
+     3→import { useState, useMemo, useRef } from "react";
+     4→import {
+     5→  BarChart3, PieChart, TrendingUp, Users, FileText, Weight,
+     6→  ArrowLeft, ArrowRight, Printer,
+     7→} from "lucide-react";
+     8→import { Button } from "@/components/ui/button";
+     9→import { Badge } from "@/components/ui/badge";
+    10→import {
+    11→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    12→} from "@/components/ui/table";
+    13→import { INITIAL_ANIMALS, type Animal } from "@/data/mockAnimals";
+    14→
+    15→/* ------------------------------------------------------------------ */
+    16→/*  Report card definitions                                            */
+    17→/* ------------------------------------------------------------------ */
+    18→
+    19→interface ReportDef {
+    20→  id: string;
+    21→  title: string;
+    22→  description: string;
+    23→  icon: React.ReactNode;
+    24→  color: string;
+    25→}
+    26→
+    27→const REPORTS: ReportDef[] = [
+    28→  { id: "by-category", title: "Inventario por Categoría", description: "Distribución de animales por tipo (Vaca, Novilla, Toro, etc.)", icon: <PieChart className="w-5 h-5" />, color: "text-emerald-600 bg-emerald-50" },
+    29→  { id: "by-lot", title: "Animales por Lote", description: "Cantidad y peso promedio por cada lote", icon: <Users className="w-5 h-5" />, color: "text-sky-600 bg-sky-50" },
+    30→  { id: "reproductive", title: "Situación Reproductiva", description: "Estado reproductivo de los vientres (Vacía, Preñada, En espera)", icon: <TrendingUp className="w-5 h-5" />, color: "text-pink-600 bg-pink-50" },
+    31→  { id: "productive", title: "Situación Productiva", description: "Estado productivo de las vacas (Ordeño, Seca, Criando)", icon: <BarChart3 className="w-5 h-5" />, color: "text-amber-600 bg-amber-50" },
+    32→  { id: "weight", title: "Análisis de Peso", description: "Peso promedio, máximo y mínimo por categoría", icon: <Weight className="w-5 h-5" />, color: "text-purple-600 bg-purple-50" },
+    33→  { id: "by-race", title: "Distribución por Raza", description: "Cantidad de animales agrupados por raza", icon: <FileText className="w-5 h-5" />, color: "text-teal-600 bg-teal-50" },
+    34→];
+    35→
+    36→/* ------------------------------------------------------------------ */
+    37→/*  Helpers                                                            */
+    38→/* ------------------------------------------------------------------ */
+    39→
+    40→function groupBy(arr: Animal[], key: keyof Animal): Record<string, Animal[]> {
+    41→  return arr.reduce((acc, item) => {
+    42→    const val = item[key] as string;
+    43→    (acc[val] = acc[val] || []).push(item);
+    44→    return acc;
+    45→  }, {} as Record<string, Animal[]>);
+    46→}
+    47→
+    48→function pct(part: number, total: number) {
+    49→  if (total === 0) return "0";
+    50→  return ((part / total) * 100).toFixed(1);
+    51→}
+    52→
+    53→function avgWeight(animals: Animal[]) {
+    54→  if (animals.length === 0) return { avg: 0, min: 0, max: 0 };
+    55→  const weights = animals.map((a) => parseFloat(a.peso) || 0);
+    56→  return {
+    57→    avg: weights.reduce((s, w) => s + w, 0) / weights.length,
+    58→    min: Math.min(...weights),
+    59→    max: Math.max(...weights),
+    60→  };
+    61→}
+    62→
+    63→/* ------------------------------------------------------------------ */
+    64→/*  Print helper                                                       */
+    65→/* ------------------------------------------------------------------ */
+    66→
+    67→function buildPrintHTML(title: string, description: string, bodyHTML: string) {
+    68→  const now = new Date().toLocaleString("es-VE");
+    69→  return `<!DOCTYPE html>
+    70→<html lang="es"><head><meta charset="UTF-8"><title>${title}</title>
+    71→<style>
+    72→  * { margin: 0; padding: 0; box-sizing: border-box; }
+    73→  body { font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #1e293b; font-size: 13px; }
+    74→  .header { margin-bottom: 24px; }
+    75→  .header h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    76→  .header p { font-size: 12px; color: #64748b; }
+    77→  .divider { border: none; border-top: 1px solid #e2e8f0; margin: 16px 0; }
+    78→  table { width: 100%; border-collapse: collapse; }
+    79→  th { background: #f8fafc; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+    80→  td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    81→  tr:hover td { background: #f8fafc; }
+    82→  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    83→  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    84→  .stat-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; text-align: center; }
+    85→  .stat-value { font-size: 28px; font-weight: 700; color: #1e293b; }
+    86→  .stat-label { font-size: 12px; color: #64748b; margin-top: 2px; }
+    87→  .stat-pct { font-size: 11px; color: #94a3b8; }
+    88→  .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    89→  .cat-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    90→  .cat-name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    91→  .cat-count { font-size: 11px; color: #64748b; }
+    92→  .footer { margin-top: 24px; font-size: 11px; color: #94a3b8; }
+    93→  .bar { height: 6px; background: #e2e8f0; border-radius: 3px; margin-top: 6px; }
+    94→  .bar-fill { height: 6px; background: #10b981; border-radius: 3px; }
+    95→  @media print { body { padding: 16px; } }
+    96→</style>
+    97→</head><body>
+    98→  <div class="header">
+    99→    <h1>${title}</h1>
+   100→    <p>${description}</p>
+   101→  </div>
+   102→  <hr class="divider">
+   103→  ${bodyHTML}
+   104→  <p class="footer">Generado: ${now}</p>
+   105→</body></html>`;
+   106→}
+   107→
+   108→function getReportPrintBody(reportId: string, animals: Animal[]): string {
+   109→  const total = animals.length;
+   110→
+   111→  if (reportId === "by-category") {
+   112→    const grouped = groupBy(animals, "categoria");
+   113→    const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   114→    const cardsHTML = entries.map(([cat, list]) => {
+   115→      const p = pct(list.length, total);
+   116→      const w = avgWeight(list);
+   117→      return `<div class="cat-card">
+   118→        <div class="cat-name">${cat}</div>
+   119→        <div class="cat-count">${list.length} animales — ${p}%</div>
+   120→        <div class="bar"><div class="bar-fill" style="width:${p}%"></div></div>
+   121→        <div class="cat-count" style="margin-top:4px">Peso prom: ${w.avg.toFixed(0)} kg</div>
+   122→      </div>`;
+   123→    }).join("");
+   124→    const rowsHTML = entries.map(([cat, list]) => {
+   125→      const w = avgWeight(list);
+   126→      return `<tr><td><strong>${cat}</strong></td><td>${list.length}</td><td>${pct(list.length, total)}%</td><td>${w.avg.toFixed(1)} kg</td><td>${w.min} kg</td><td>${w.max} kg</td></tr>`;
+   127→    }).join("");
+   128→    return `<div class="cat-grid">${cardsHTML}</div>
+   129→      <table><thead><tr><th>Categoría</th><th>Cantidad</th><th>%</th><th>Peso Prom.</th><th>Peso Mín.</th><th>Peso Máx.</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+   130→  }
+   131→
+   132→  if (reportId === "by-lot") {
+   133→    const grouped = groupBy(animals, "lote");
+   134→    const entries = Object.entries(grouped).sort((a, b) => a[0].localeCompare(b[0]));
+   135→    const rowsHTML = entries.map(([lote, list]) => {
+   136→      const w = avgWeight(list);
+   137→      return `<tr><td><strong>${lote}</strong></td><td>${list.length}</td><td>${w.avg.toFixed(1)} kg</td><td>${w.min} kg</td><td>${w.max} kg</td></tr>`;
+   138→    }).join("");
+   139→    return `<table><thead><tr><th>Lote</th><th>Animales</th><th>Peso Promedio</th><th>Peso Mínimo</th><th>Peso Máximo</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+   140→  }
+   141→
+   142→  if (reportId === "reproductive") {
+   143→    const vientres = animals.filter((a) => ["Vaca", "Novilla"].includes(a.categoria) && a.estatusReproductivo !== "N/A");
+   144→    const grouped = groupBy(vientres, "estatusReproductivo");
+   145→    const vTotal = vientres.length;
+   146→    const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   147→    const cardsHTML = entries.map(([status, list]) => {
+   148→      return `<div class="stat-card">
+   149→        <div class="stat-value">${list.length}</div>
+   150→        <div class="stat-label">${status}</div>
+   151→        <div class="stat-pct">${pct(list.length, vTotal)}% del total</div>
+   152→      </div>`;
+   153→    }).join("");
+   154→    const rowsHTML = entries.map(([status, list]) => {
+   155→      return `<tr><td><strong>${status}</strong></td><td>${list.length}</td><td>${pct(list.length, vTotal)}%</td><td>${list.map((a) => a.codigo).join(", ")}</td></tr>`;
+   156→    }).join("");
+   157→    return `<p style="margin-bottom:12px;font-size:12px;color:#64748b;">${vTotal} vientres evaluados (Vacas y Novillas con estatus reproductivo)</p>
+   158→      <div class="stat-grid">${cardsHTML}</div>
+   159→      <table><thead><tr><th>Estado</th><th>Cantidad</th><th>%</th><th>Códigos</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+   160→  }
+   161→
+   162→  if (reportId === "productive") {
+   163→    const vacas = animals.filter((a) => a.categoria === "Vaca" && a.estatusProductivo !== "N/A");
+   164→    const grouped = groupBy(vacas, "estatusProductivo");
+   165→    const vTotal = vacas.length;
+   166→    const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   167→    const cardsHTML = entries.map(([status, list]) => {
+   168→      return `<div class="stat-card">
+   169→        <div class="stat-value">${list.length}</div>
+   170→        <div class="stat-label">${status}</div>
+   171→        <div class="stat-pct">${pct(list.length, vTotal)}% del total</div>
+   172→      </div>`;
+   173→    }).join("");
+   174→    const rowsHTML = entries.map(([status, list]) => {
+   175→      return `<tr><td><strong>${status}</strong></td><td>${list.length}</td><td>${pct(list.length, vTotal)}%</td><td>${avgWeight(list).avg.toFixed(1)} kg</td><td>${list.map((a) => a.codigo).join(", ")}</td></tr>`;
+   176→    }).join("");
+   177→    return `<p style="margin-bottom:12px;font-size:12px;color:#64748b;">${vTotal} vacas evaluadas</p>
+   178→      <div class="stat-grid">${cardsHTML}</div>
+   179→      <table><thead><tr><th>Estado</th><th>Cantidad</th><th>%</th><th>Peso Prom.</th><th>Códigos</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+   180→  }
+   181→
+   182→  if (reportId === "weight") {
+   183→    const grouped = groupBy(animals, "categoria");
+   184→    const entries = Object.entries(grouped).sort((a, b) => avgWeight(b[1]).avg - avgWeight(a[1]).avg);
+   185→    const rowsHTML = entries.map(([cat, list]) => {
+   186→      const w = avgWeight(list);
+   187→      return `<tr><td><strong>${cat}</strong></td><td>${list.length}</td><td>${w.avg.toFixed(1)} kg</td><td>${w.min} kg</td><td>${w.max} kg</td><td>${(w.max - w.min).toFixed(0)} kg</td></tr>`;
+   188→    }).join("");
+   189→    return `<table><thead><tr><th>Categoría</th><th>Cantidad</th><th>Peso Promedio</th><th>Peso Mínimo</th><th>Peso Máximo</th><th>Rango</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+   190→  }
+   191→
+   192→  if (reportId === "by-race") {
+   193→    const grouped = groupBy(animals, "raza");
+   194→    const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   195→    const cardsHTML = entries.map(([raza, list]) => {
+   196→      const p = pct(list.length, total);
+   197→      return `<div class="cat-card">
+   198→        <div class="cat-name">${raza}</div>
+   199→        <div class="cat-count">${list.length} animales — ${p}%</div>
+   200→        <div class="bar"><div class="bar-fill" style="width:${p}%"></div></div>
+   201→      </div>`;
+   202→    }).join("");
+   203→    const rowsHTML = entries.map(([raza, list]) => {
+   204→      return `<tr><td><strong>${raza}</strong></td><td>${list.length}</td><td>${pct(list.length, total)}%</td><td>${avgWeight(list).avg.toFixed(1)} kg</td></tr>`;
+   205→    }).join("");
+   206→    return `<div class="cat-grid">${cardsHTML}</div>
+   207→      <table><thead><tr><th>Raza</th><th>Cantidad</th><th>%</th><th>Peso Promedio</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+   208→  }
+   209→
+   210→  return "";
+   211→}
+   212→
+   213→function printSingleReport(reportId: string, animals: Animal[]) {
+   214→  const report = REPORTS.find((r) => r.id === reportId);
+   215→  if (!report) return;
+   216→  const bodyHTML = getReportPrintBody(reportId, animals);
+   217→  const fullHTML = buildPrintHTML(report.title, report.description, bodyHTML);
+   218→  const printWin = window.open("", "_blank", "width=900,height=700");
+   219→  if (!printWin) return;
+   220→  printWin.document.write(fullHTML);
+   221→  printWin.document.close();
+   222→  printWin.focus();
+   223→  setTimeout(() => { printWin.print(); }, 300);
+   224→}
+   225→
+   226→/* ------------------------------------------------------------------ */
+   227→/*  Sub-report components                                              */
+   228→/* ------------------------------------------------------------------ */
+   229→
+   230→function ReportByCategory({ animals }: { animals: Animal[] }) {
+   231→  const grouped = groupBy(animals, "categoria");
+   232→  const total = animals.length;
+   233→  const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   234→
+   235→  return (
+   236→    <div className="flex flex-col gap-4">
+   237→      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+   238→        {entries.map(([cat, list]) => {
+   239→          const w = avgWeight(list);
+   240→          return (
+   241→            <div key={cat} className="bg-slate-50 rounded-lg p-4 flex flex-col gap-2 border border-slate-100">
+   242→              <div className="flex items-center justify-between">
+   243→                <span className="text-sm font-semibold text-slate-800">{cat}</span>
+   244→                <Badge variant="secondary" className="text-xs tabular-nums">{list.length}</Badge>
+   245→              </div>
+   246→              <div className="w-full bg-slate-200 rounded-full h-1.5">
+   247→                <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${pct(list.length, total)}%` }} />
+   248→              </div>
+   249→              <div className="flex justify-between text-[11px] text-slate-400">
+   250→                <span>{pct(list.length, total)}%</span>
+   251→                <span>Prom: {w.avg.toFixed(0)} kg</span>
+   252→              </div>
+   253→            </div>
+   254→          );
+   255→        })}
+   256→      </div>
+   257→      <TableReport data={entries.map(([cat, list]) => ({
+   258→        key: cat,
+   259→        cells: [cat, String(list.length), `${pct(list.length, total)}%`, avgWeight(list).avg.toFixed(1) + " kg", avgWeight(list).min + " kg", avgWeight(list).max + " kg"],
+   260→      }))} headers={["Categoría", "Cantidad", "%", "Peso Prom.", "Peso Mín.", "Peso Máx."]} />
+   261→    </div>
+   262→  );
+   263→}
+   264→
+   265→function ReportByLot({ animals }: { animals: Animal[] }) {
+   266→  const grouped = groupBy(animals, "lote");
+   267→  const entries = Object.entries(grouped).sort((a, b) => a[0].localeCompare(b[0]));
+   268→
+   269→  return (
+   270→    <TableReport
+   271→      data={entries.map(([lote, list]) => ({
+   272→        key: lote,
+   273→        cells: [lote, String(list.length), avgWeight(list).avg.toFixed(1) + " kg", avgWeight(list).min + " kg", avgWeight(list).max + " kg"],
+   274→      }))}
+   275→      headers={["Lote", "Animales", "Peso Promedio", "Peso Mínimo", "Peso Máximo"]}
+   276→    />
+   277→  );
+   278→}
+   279→
+   280→function ReportReproductive({ animals }: { animals: Animal[] }) {
+   281→  const vientres = animals.filter((a) => ["Vaca", "Novilla"].includes(a.categoria) && a.estatusReproductivo !== "N/A");
+   282→  const grouped = groupBy(vientres, "estatusReproductivo");
+   283→  const total = vientres.length;
+   284→  const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   285→
+   286→  const colorMap: Record<string, string> = {
+   287→    "Vacía": "bg-red-100 text-red-700",
+   288→    "Preñada": "bg-emerald-100 text-emerald-700",
+   289→    "En espera": "bg-amber-100 text-amber-700",
+   290→  };
+   291→
+   292→  return (
+   293→    <div className="flex flex-col gap-4">
+   294→      <div className="flex items-center gap-3">
+   295→        <Badge variant="secondary">{total} vientres evaluados</Badge>
+   296→        <span className="text-sm text-slate-400">Vacas y Novillas con estatus reproductivo</span>
+   297→      </div>
+   298→      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   299→        {entries.map(([status, list]) => (
+   300→          <div key={status} className={`rounded-xl p-5 border ${status === "Preñada" ? "border-emerald-200 bg-emerald-50/50" : status === "Vacía" ? "border-red-200 bg-red-50/50" : "border-amber-200 bg-amber-50/50"}`}>
+   301→            <Badge className={`${colorMap[status] || "bg-slate-100 text-slate-600"} border-0 text-xs font-semibold mb-2`}>{status}</Badge>
+   302→            <div className="text-3xl font-bold text-slate-800 tabular-nums">{list.length}</div>
+   303→            <div className="text-xs text-slate-400 mt-1">{pct(list.length, total)}% del total</div>
+   304→          </div>
+   305→        ))}
+   306→      </div>
+   307→      <TableReport
+   308→        data={entries.map(([status, list]) => ({
+   309→          key: status,
+   310→          cells: [status, String(list.length), `${pct(list.length, total)}%`, list.map((a) => a.codigo).join(", ")],
+   311→        }))}
+   312→        headers={["Estado", "Cantidad", "%", "Códigos"]}
+   313→      />
+   314→    </div>
+   315→  );
+   316→}
+   317→
+   318→function ReportProductive({ animals }: { animals: Animal[] }) {
+   319→  const vacas = animals.filter((a) => a.categoria === "Vaca" && a.estatusProductivo !== "N/A");
+   320→  const grouped = groupBy(vacas, "estatusProductivo");
+   321→  const total = vacas.length;
+   322→  const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   323→
+   324→  const colorMap: Record<string, string> = {
+   325→    "Ordeño": "bg-emerald-100 text-emerald-700",
+   326→    "Seca": "bg-slate-200 text-slate-600",
+   327→    "Criando": "bg-sky-100 text-sky-700",
+   328→  };
+   329→
+   330→  return (
+   331→    <div className="flex flex-col gap-4">
+   332→      <div className="flex items-center gap-3">
+   333→        <Badge variant="secondary">{total} vacas evaluadas</Badge>
+   334→      </div>
+   335→      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   336→        {entries.map(([status, list]) => (
+   337→          <div key={status} className="rounded-xl p-5 border border-slate-100 bg-white shadow-sm">
+   338→            <Badge className={`${colorMap[status] || "bg-slate-100 text-slate-600"} border-0 text-xs font-semibold mb-2`}>{status}</Badge>
+   339→            <div className="text-3xl font-bold text-slate-800 tabular-nums">{list.length}</div>
+   340→            <div className="text-xs text-slate-400 mt-1">{pct(list.length, total)}% del total</div>
+   341→          </div>
+   342→        ))}
+   343→      </div>
+   344→      <TableReport
+   345→        data={entries.map(([status, list]) => ({
+   346→          key: status,
+   347→          cells: [status, String(list.length), `${pct(list.length, total)}%`, avgWeight(list).avg.toFixed(1) + " kg", list.map((a) => a.codigo).join(", ")],
+   348→        }))}
+   349→        headers={["Estado", "Cantidad", "%", "Peso Prom.", "Códigos"]}
+   350→      />
+   351→    </div>
+   352→  );
+   353→}
+   354→
+   355→function ReportWeight({ animals }: { animals: Animal[] }) {
+   356→  const grouped = groupBy(animals, "categoria");
+   357→  const entries = Object.entries(grouped).sort((a, b) => avgWeight(b[1]).avg - avgWeight(a[1]).avg);
+   358→
+   359→  return (
+   360→    <TableReport
+   361→      data={entries.map(([cat, list]) => {
+   362→        const w = avgWeight(list);
+   363→        return {
+   364→          key: cat,
+   365→          cells: [cat, String(list.length), `${w.avg.toFixed(1)} kg`, `${w.min} kg`, `${w.max} kg`, `${(w.max - w.min).toFixed(0)} kg`],
+   366→        };
+   367→      })}
+   368→      headers={["Categoría", "Cantidad", "Peso Promedio", "Peso Mínimo", "Peso Máximo", "Rango"]}
+   369→    />
+   370→  );
+   371→}
+   372→
+   373→function ReportByRace({ animals }: { animals: Animal[] }) {
+   374→  const grouped = groupBy(animals, "raza");
+   375→  const entries = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+   376→  const total = animals.length;
+   377→
+   378→  const raceColors: Record<string, string> = {
+   379→    "Holstein": "bg-slate-800 text-white",
+   380→    "Pardo Suizo": "bg-amber-600 text-white",
+   381→    "Jersey": "bg-sky-600 text-white",
+   382→  };
+   383→
+   384→  return (
+   385→    <div className="flex flex-col gap-4">
+   386→      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+   387→        {entries.map(([raza, list]) => (
+   388→          <div key={raza} className="bg-white rounded-lg p-4 border border-slate-100 shadow-sm flex flex-col gap-2">
+   389→            <Badge className={`${raceColors[raza] || "bg-slate-100 text-slate-600"} border-0 text-xs font-semibold w-fit`}>{raza}</Badge>
+   390→            <span className="text-2xl font-bold text-slate-800 tabular-nums">{list.length}</span>
+   391→            <span className="text-xs text-slate-400">{pct(list.length, total)}% del hato</span>
+   392→            <div className="w-full bg-slate-100 rounded-full h-1.5">
+   393→              <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${pct(list.length, total)}%` }} />
+   394→            </div>
+   395→          </div>
+   396→        ))}
+   397→      </div>
+   398→      <TableReport
+   399→        data={entries.map(([raza, list]) => ({
+   400→          key: raza,
+   401→          cells: [raza, String(list.length), `${pct(list.length, total)}%`, avgWeight(list).avg.toFixed(1) + " kg"],
+   402→        }))}
+   403→        headers={["Raza", "Cantidad", "%", "Peso Promedio"]}
+   404→      />
+   405→    </div>
+   406→  );
+   407→}
+   408→
+   409→/* ------------------------------------------------------------------ */
+   410→/*  Generic table sub-component                                        */
+   411→/* ------------------------------------------------------------------ */
+   412→
+   413→function TableReport({ headers, data }: { headers: string[]; data: { key: string; cells: string[] }[] }) {
+   414→  return (
+   415→    <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+   416→      <div className="overflow-x-auto">
+   417→        <Table>
+   418→          <TableHeader className="bg-slate-50">
+   419→            <TableRow className="hover:bg-transparent border-slate-100">
+   420→              {headers.map((h) => (
+   421→                <TableHead key={h} className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{h}</TableHead>
+   422→              ))}
+   423→            </TableRow>
+   424→          </TableHeader>
+   425→          <TableBody>
+   426→            {data.map((row) => (
+   427→              <TableRow key={row.key} className="border-slate-50">
+   428→                {row.cells.map((cell, i) => (
+   429→                  <TableCell key={i} className={`text-sm ${i === 0 ? "font-semibold text-slate-800" : "text-slate-600"} ${headers.length > 4 && i === headers.length - 1 ? "max-w-[300px] truncate" : ""}`}>
+   430→                    {cell}
+   431→                  </TableCell>
+   432→                ))}
+   433→              </TableRow>
+   434→            ))}
+   435→          </TableBody>
+   436→        </Table>
+   437→      </div>
+   438→    </div>
+   439→  );
+   440→}
+   441→
+   442→/* ------------------------------------------------------------------ */
+   443→/*  Main ReportCenter                                                  */
+   444→/* ------------------------------------------------------------------ */
+   445→
+   446→export function ReportCenter() {
+   447→  const [activeReport, setActiveReport] = useState<string | null>(null);
+   448→  const animals = INITIAL_ANIMALS;
+   449→  const reportContentRef = useRef<HTMLDivElement>(null);
+   450→
+   451→  const handlePrintGeneral = () => {
+   452→    window.print();
+   453→  };
+   454→
+   455→  const handlePrintCurrent = () => {
+   456→    if (!activeReport) return;
+   457→    printSingleReport(activeReport, animals);
+   458→  };
+   459→
+   460→  const handlePrintCard = (reportId: string, e: React.MouseEvent) => {
+   461→    e.stopPropagation();
+   462→    printSingleReport(reportId, animals);
+   463→  };
+   464→
+   465→  const renderReport = () => {
+   466→    switch (activeReport) {
+   467→      case "by-category": return <ReportByCategory animals={animals} />;
+   468→      case "by-lot": return <ReportByLot animals={animals} />;
+   469→      case "reproductive": return <ReportReproductive animals={animals} />;
+   470→      case "productive": return <ReportProductive animals={animals} />;
+   471→      case "weight": return <ReportWeight animals={animals} />;
+   472→      case "by-race": return <ReportByRace animals={animals} />;
+   473→      default: return null;
+   474→    }
+   475→  };
+   476→
+   477→  const activeReportDef = REPORTS.find((r) => r.id === activeReport);
+   478→
+   479→  return (
+   480→    <section aria-label="Centro de reportes" className="flex flex-col gap-4">
+   481→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   482→        <div>
+   483→          <h2 className="text-base font-semibold text-slate-800">
+   484→            Centro de Reportes
+   485→          </h2>
+   486→          <p className="text-sm text-slate-400 mt-0.5">
+   487→            Seleccione un reporte para visualizar los datos del hato.
+   488→          </p>
+   489→        </div>
+   490→        <div className="flex items-center gap-2">
+   491→          <Button
+   492→            variant="outline"
+   493→            size="sm"
+   494→            onClick={handlePrintGeneral}
+   495→            className="rounded-lg gap-1.5 border-slate-200"
+   496→          >
+   497→            <Printer className="w-3.5 h-3.5" />
+   498→            Imprimir General
+   499→          </Button>
+   500→          {activeReport && (
+   501→            <Button
+   502→              variant="outline"
+   503→              size="sm"
+   504→              onClick={handlePrintCurrent}
+   505→              className="rounded-lg gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+   506→            >
+   507→              <Printer className="w-3.5 h-3.5" />
+   508→              Imprimir Este Reporte
+   509→            </Button>
+   510→          )}
+   511→        </div>
+   512→      </div>
+   513→
+   514→      {!activeReport ? (
+   515→        /* Report cards grid */
+   516→        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   517→          {REPORTS.map((report) => (
+   518→            <div
+   519→              key={report.id}
+   520→              className="relative bg-white rounded-xl border border-slate-100 shadow-sm flex items-start gap-4 hover:shadow-md hover:border-emerald-200 transition-all text-left group"
+   521→            >
+   522→              <button
+   523→                onClick={() => setActiveReport(report.id)}
+   524→                className="flex-1 p-5 flex items-start gap-4 text-left"
+   525→              >
+   526→                <div className={`flex items-center justify-center w-11 h-11 rounded-xl ${report.color} shrink-0 group-hover:scale-110 transition-transform`}>
+   527→                  {report.icon}
+   528→                </div>
+   529→                <div className="flex flex-col gap-1">
+   530→                  <span className="text-sm font-semibold text-slate-800 group-hover:text-emerald-700 transition-colors">
+   531→                    {report.title}
+   532→                  </span>
+   533→                  <span className="text-xs text-slate-400 leading-relaxed">
+   534→                    {report.description}
+   535→                  </span>
+   536→                </div>
+   537→              </button>
+   538→              <button
+   539→                onClick={(e) => handlePrintCard(report.id, e)}
+   540→                className="absolute top-3 right-3 p-1.5 rounded-lg hover:bg-emerald-50 text-slate-300 hover:text-emerald-600 transition-colors opacity-0 group-hover:opacity-100"
+   541→                aria-label={`Imprimir ${report.title}`}
+   542→                title="Imprimir este reporte"
+   543→              >
+   544→                <Printer className="w-4 h-4" />
+   545→              </button>
+   546→            </div>
+   547→          ))}
+   548→        </div>
+   549→      ) : (
+   550→        /* Active report view */
+   551→        <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+   552→          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+   553→            <div className="flex items-center gap-3">
+   554→              <button
+   555→                onClick={() => setActiveReport(null)}
+   556→                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+   557→              >
+   558→                <ArrowLeft className="w-4 h-4" />
+   559→              </button>
+   560→              {activeReportDef && (
+   561→                <div className="flex items-center gap-2">
+   562→                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${activeReportDef.color}`}>
+   563→                    {activeReportDef.icon}
+   564→                  </div>
+   565→                  <div>
+   566→                    <h3 className="text-sm font-semibold text-slate-800">{activeReportDef.title}</h3>
+   567→                    <p className="text-xs text-slate-400">{activeReportDef.description}</p>
+   568→                  </div>
+   569→                </div>
+   570→              )}
+   571→            </div>
+   572→            <div className="flex items-center gap-2">
+   573→              <Badge variant="secondary" className="text-xs">
+   574→                {animals.length} registros
+   575→              </Badge>
+   576→              <Button
+   577→                variant="outline"
+   578→                size="sm"
+   579→                onClick={handlePrintCurrent}
+   580→                className="rounded-lg gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 h-7 text-xs"
+   581→              >
+   582→                <Printer className="w-3 h-3" />
+   583→                Imprimir
+   584→              </Button>
+   585→            </div>
+   586→          </div>
+   587→          <div className="p-6" ref={reportContentRef} id="report-content-area">
+   588→            {renderReport()}
+   589→          </div>
+   590→          {/* Navigation between reports */}
+   591→          <div className="px-6 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
+   592→            <Button
+   593→              variant="ghost"
+   594→              size="sm"
+   595→              onClick={() => {
+   596→                const idx = REPORTS.findIndex((r) => r.id === activeReport);
+   597→                if (idx > 0) setActiveReport(REPORTS[idx - 1].id);
+   598→              }}
+   599→              disabled={REPORTS.findIndex((r) => r.id === activeReport) === 0}
+   600→              className="gap-1.5 text-slate-500 disabled:opacity-30"
+   601→            >
+   602→              <ArrowLeft className="w-3.5 h-3.5" />
+   603→              Anterior
+   604→            </Button>
+   605→            <div className="flex gap-1">
+   606→              {REPORTS.map((r) => (
+   607→                <button
+   608→                  key={r.id}
+   609→                  onClick={() => setActiveReport(r.id)}
+   610→                  className={`w-2 h-2 rounded-full transition-colors ${r.id === activeReport ? "bg-emerald-500" : "bg-slate-200 hover:bg-slate-300"}`}
+   611→                />
+   612→              ))}
+   613→            </div>
+   614→            <Button
+   615→              variant="ghost"
+   616→              size="sm"
+   617→              onClick={() => {
+   618→                const idx = REPORTS.findIndex((r) => r.id === activeReport);
+   619→                if (idx < REPORTS.length - 1) setActiveReport(REPORTS[idx + 1].id);
+   620→              }}
+   621→              disabled={REPORTS.findIndex((r) => r.id === activeReport) === REPORTS.length - 1}
+   622→              className="gap-1.5 text-slate-500 disabled:opacity-30"
+   623→            >
+   624→              Siguiente
+   625→              <ArrowRight className="w-3.5 h-3.5" />
+   626→            </Button>
+   627→          </div>
+   628→        </div>
+   629→      )}
+   630→    </section>
+   631→  );
+   632→}

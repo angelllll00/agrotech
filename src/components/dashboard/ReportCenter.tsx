@@ -218,7 +218,7 @@ function PreviewContent({ reportKey }: { reportKey: string }) {
         ];
       }
       case "peso": return reportPeso().slice(0, 4);
-      case "raza": return reportRaza();
+      case "raza": return reportRaza().slice(0, 5);
       case "movimientos": return reportMovimientos().slice(0, 5);
       default: return [];
     }
@@ -616,17 +616,7 @@ function ReportCard({ report, onExpand }: { report: (typeof REPORTS)[number]; on
               <p className="text-xs text-slate-400 mt-0.5">{report.desc}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(e) => { e.stopPropagation(); printSingle(report.title, getPrintBody()); }}
-              className="text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
-            >
-              <Printer className="w-4 h-4" />
-            </Button>
-            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-500 transition-colors" />
-          </div>
+          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-500 transition-colors" />
         </div>
         <PreviewContent reportKey={report.key} />
       </div>
@@ -692,16 +682,7 @@ export function ReportCenter() {
                 size="sm"
                 onClick={() => {
                   if (!expandedDef) return;
-                  const getBody = () => {
-                    switch (expandedDef.key) {
-                      case "categoria": {
-                        const d = reportCategoria();
-                        return `<table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
-                      }
-                      default: return "";
-                    }
-                  };
-                  printSingle(expandedDef.title, getBody());
+                  printSingle(expandedDef.title, getPrintBody());
                 }}
                 className="gap-1.5 text-xs"
               >

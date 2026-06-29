@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
 import { ALL_ANIMALS } from "@/data/mockData";
 import { ESPECIES, CATEGORIAS_POR_ESPECIE, ESPECIE_COLORS, CATEGORIA_COLORS } from "@/data/species";
@@ -73,6 +73,7 @@ function buildConfig(data: { name: string; fill: string }[]): ChartConfig {
 
 /* ------------------------------------------------------------------ */
 /*  Centered label inside the donut                                    */
+/* ------------------------------------------------------------------ */
 
 function CenterLabel({ total, label }: { total: number; label: string }) {
   return (
@@ -84,63 +85,73 @@ function CenterLabel({ total, label }: { total: number; label: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Individual donut wrapper                                           */
+/*  Horizontal donut: legend left, chart right                         */
 /* ------------------------------------------------------------------ */
 
-function DonutCard({
+function DonutRow({
   title,
   data,
   total,
   totalLabel,
-  small = false,
+  large = false,
 }: {
   title: string;
   data: { name: string; value: number; fill: string }[];
   total: number;
   totalLabel: string;
-  small?: boolean;
+  large?: boolean;
 }) {
   const config = buildConfig(data);
-  const size = small ? { maxW: 180, inner: 42, outer: 68 } : { maxW: 220, inner: 55, outer: 85 };
+  const outerR = large ? 90 : 65;
+  const innerR = large ? 58 : 42;
 
   if (data.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-5 flex flex-col gap-4 hover:shadow-md transition-shadow">
-      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      <div className="relative mx-auto w-full" style={{ aspectRatio: "1/1", maxWidth: size.maxW }}>
-        <ChartContainer config={config} className="w-full h-full">
-          <PieChart>
-            <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-            <Pie
-              data={data}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              innerRadius={size.inner}
-              outerRadius={size.outer}
-              strokeWidth={2}
-              stroke="#ffffff"
-            >
-              {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.fill} />
-              ))}
-            </Pie>
-            <ChartLegend content={<ChartLegendContent nameKey="name" />} />
-          </PieChart>
-        </ChartContainer>
-        <CenterLabel total={total} label={totalLabel} />
-      </div>
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
-        {data.map((item) => (
-          <div key={item.name} className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[2px] shrink-0" style={{ backgroundColor: item.fill }} />
-            <span className="text-xs text-slate-500 font-medium">
-              {item.name} ({item.value})
-            </span>
+    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-shadow">
+      <h3 className="text-sm font-semibold text-slate-800 mb-4">{title}</h3>
+      <div className="flex items-center gap-6">
+        {/* Legend - left side, vertical */}
+        <div className="flex flex-col gap-2 min-w-[120px] shrink-0">
+          {data.map((item) => {
+            const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : "0.0";
+            return (
+              <div key={item.name} className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-[3px] shrink-0" style={{ backgroundColor: item.fill }} />
+                <div className="flex flex-col leading-tight">
+                  <span className="text-xs font-medium text-slate-700">{item.name}</span>
+                  <span className="text-[10px] text-slate-400 tabular-nums">{item.value} ({pct}%)</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {/* Chart - right side */}
+        <div className="flex-1 flex justify-center">
+          <div className="relative" style={{ width: large ? 200 : 150, height: large ? 200 : 150 }}>
+            <ChartContainer config={config} className="w-full h-full">
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
+                <Pie
+                  data={data}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={innerR}
+                  outerRadius={outerR}
+                  strokeWidth={2}
+                  stroke="#ffffff"
+                >
+                  {data.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ChartContainer>
+            <CenterLabel total={total} label={totalLabel} />
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );
@@ -164,27 +175,27 @@ export function DonutCharts() {
       <div className="mb-8">
         <h3 className="text-sm font-semibold text-slate-600 mb-4">Inventario Actual</h3>
         {/* Main overview by species */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-          <DonutCard
+        <div className="mb-6">
+          <DonutRow
             title="Total por Especie"
             data={speciesData}
             total={totalAnimals}
             totalLabel="Semovientes"
+            large
           />
         </div>
         {/* Per-species category breakdowns */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="flex flex-col gap-4">
           {ESPECIES.map((especie) => {
             const catData = categoryBySpeciesData(especie);
             const total = catData.reduce((s, d) => s + d.value, 0);
             return (
-              <DonutCard
+              <DonutRow
                 key={especie}
                 title={`Inventario ${especie}`}
                 data={catData}
                 total={total}
                 totalLabel={especie}
-                small
               />
             );
           })}
@@ -194,19 +205,18 @@ export function DonutCharts() {
       {/* ===== Section 2: Situación Reproductiva ===== */}
       <div className="mb-8">
         <h3 className="text-sm font-semibold text-slate-600 mb-4">Situación Reproductiva</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="flex flex-col gap-4">
           {ESPECIES.map((especie) => {
             const data = reproductivoDataBySpecies(especie);
             const total = data.reduce((s, d) => s + d.value, 0);
             if (total === 0) return null;
             return (
-              <DonutCard
+              <DonutRow
                 key={especie}
                 title={`Reproductiva — ${especie}`}
                 data={data}
                 total={total}
                 totalLabel="Vientres"
-                small
               />
             );
           })}
@@ -216,19 +226,18 @@ export function DonutCharts() {
       {/* ===== Section 3: Situación Productiva ===== */}
       <div>
         <h3 className="text-sm font-semibold text-slate-600 mb-4">Situación Productiva</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="flex flex-col gap-4">
           {ESPECIES.map((especie) => {
             const data = productivoDataBySpecies(especie);
             const total = data.reduce((s, d) => s + d.value, 0);
             if (total === 0) return null;
             return (
-              <DonutCard
+              <DonutRow
                 key={especie}
                 title={`Productiva — ${especie}`}
                 data={data}
                 total={total}
                 totalLabel="Animales"
-                small
               />
             );
           })}

@@ -1,0 +1,722 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→import { useState, useMemo } from "react";
+     4→     4→import { Printer, PieChart as PieIcon, TableIcon, HeartPulse, Milk, Weight, Tag, ArrowRightLeft, X, ChevronRight } from "lucide-react";
+     5→     5→import { Button } from "@/components/ui/button";
+     6→     6→import { Badge } from "@/components/ui/badge";
+     7→     7→import {
+     8→     8→  Dialog,
+     9→     9→  DialogContent,
+    10→    10→  DialogHeader,
+    11→    11→  DialogTitle,
+    12→    12→} from "@/components/ui/dialog";
+    13→    13→import type { Animal } from "./AnimalDetailSheet";
+    14→    14→import { ALL_ANIMALS, MOCK_MOVIMIENTOS } from "@/data/mockData";
+    15→    15→import type { Movimiento } from "@/data/mockData";
+    16→    16→import { ESPECIES, ESPECIE_COLORS } from "@/data/species";
+    17→    17→
+    18→    18→/* ------------------------------------------------------------------ */
+    19→    19→/*  Report computation helpers                                         */
+    20→    20→/* ------------------------------------------------------------------ */
+    21→    21→
+    22→    22→function reportCategoria() {
+    23→    23→  const map: Record<string, number> = {};
+    24→    24→  ALL_ANIMALS.forEach((a) => { map[a.categoria] = (map[a.categoria] || 0) + 1; });
+    25→    25→  return Object.entries(map).sort((a, b) => b[1] - a[1]).map(([cat, count]) => ({ categoria: cat, cantidad: count, pct: ((count / ALL_ANIMALS.length) * 100).toFixed(1) }));
+    26→    26→}
+    27→    27→
+    28→    28→function reportLote() {
+    29→    29→  const map: Record<string, Animal[]> = {};
+    30→    30→  ALL_ANIMALS.forEach((a) => { (map[a.lote] = map[a.lote] || []).push(a); });
+    31→    31→  return Object.entries(map).sort().map(([lote, animals]) => ({
+    32→    32→    lote, total: animals.length,
+    33→    33→    activos: animals.filter((a) => a.estatus === "Activo").length,
+    34→    34→    inactivos: animals.filter((a) => a.estatus === "Inactivo").length,
+    35→    35→  }));
+    36→    36→}
+    37→    37→
+    38→    38→function reportReproductivo() {
+    39→    39→  const vientres = ALL_ANIMALS.filter((a) => a.estatusReproductivo !== "N/A");
+    40→    40→  const map: Record<string, number> = {};
+    41→    41→  vientres.forEach((a) => { map[a.estatusReproductivo] = (map[a.estatusReproductivo] || 0) + 1; });
+    42→    42→  return { total: vientres.length, ...map };
+    43→    43→}
+    44→    44→
+    45→    45→function reportProductivo() {
+    46→    46→  const vacas = ALL_ANIMALS.filter((a) => a.estatusProductivo !== "N/A");
+    47→    47→  const map: Record<string, number> = {};
+    48→    48→  vacas.forEach((a) => { map[a.estatusProductivo] = (map[a.estatusProductivo] || 0) + 1; });
+    49→    49→  return { total: vacas.length, ...map };
+    50→    50→}
+    51→    51→
+    52→    52→function reportPeso() {
+    53→    53→  const byCategory: Record<string, { count: number; total: number; min: number; max: number }> = {};
+    54→    54→  ALL_ANIMALS.forEach((a) => {
+    55→    55→    const p = parseFloat(a.peso);
+    56→    56→    if (isNaN(p)) return;
+    57→    57→    if (!byCategory[a.categoria]) byCategory[a.categoria] = { count: 0, total: 0, min: Infinity, max: -Infinity };
+    58→    58→    const c = byCategory[a.categoria];
+    59→    59→    c.count++; c.total += p;
+    60→    60→    if (p < c.min) c.min = p;
+    61→    61→    if (p > c.max) c.max = p;
+    62→    62→  });
+    63→    63→  return Object.entries(byCategory).map(([cat, d]) => ({
+    64→    64→    categoria: cat, count: d.count,
+    65→    65→    promedio: Math.round(d.total / d.count),
+    66→    66→    min: d.min === Infinity ? 0 : d.min,
+    67→    67→    max: d.max === -Infinity ? 0 : d.max,
+    68→    68→  }));
+    69→    69→}
+    70→    70→
+    71→    71→function reportRaza() {
+    72→    72→  const map: Record<string, number> = {};
+    73→    73→  ALL_ANIMALS.forEach((a) => { map[a.raza] = (map[a.raza] || 0) + 1; });
+    74→    74→  return Object.entries(map).sort((a, b) => b[1] - a[1]).map(([raza, count]) => ({
+    75→    75→    raza, cantidad: count, pct: ((count / ALL_ANIMALS.length) * 100).toFixed(1),
+    76→    76→  }));
+    77→    77→}
+    78→    78→
+    79→    79→function reportMovimientos() {
+    80→    80→  return [...MOCK_MOVIMIENTOS].sort((a, b) => `${b.fecha}${b.hora}`.localeCompare(`${a.fecha}${a.hora}`));
+    81→    81→}
+    82→    82→
+    83→    83→/* ------------------------------------------------------------------ */
+    84→    84→/*  Print helpers                                                      */
+    85→    85→/* ------------------------------------------------------------------ */
+    86→    86→
+    87→    87→function buildPrintHTML(title: string, bodyContent: string) {
+    88→    88→  return `<!DOCTYPE html>
+    89→    89→<html lang="es"><head><meta charset="UTF-8"><title>${title}</title>
+    90→    90→<style>
+    91→    91→* { margin: 0; padding: 0; box-sizing: border-box; }
+    92→    92→body { font-family: Arial, Helvetica, sans-serif; color: #1e293b; padding: 32px; }
+    93→    93→h1 { font-size: 20px; margin-bottom: 4px; color: #0f172a; }
+    94→    94→.subtitle { font-size: 12px; color: #94a3b8; margin-bottom: 24px; }
+    95→    95→h2 { font-size: 15px; margin: 24px 0 12px; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+    96→    96→table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+    97→    97→th { background: #f1f5f9; text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 600; }
+    98→    98→td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; }
+    99→    99→tr:last-child td { border-bottom: none; }
+   100→   100→.right { text-align: right; }
+   101→   101→.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+   102→   102→.badge-green { background: #dcfce7; color: #166534; }
+   103→   103→.badge-red { background: #fef2f2; color: #991b1b; }
+   104→   104→.badge-amber { background: #fefce8; color: #854d0e; }
+   105→   105→.badge-slate { background: #f1f5f9; color: #475569; }
+   106→   106→@media print { body { padding: 16px; } }
+   107→   107→</style></head><body>
+   108→   108→<h1>AgroTech — Gestión Ganadera</h1>
+   109→   109→<p class="subtitle">Generado el ${new Date().toLocaleDateString("es-VE", { year: "numeric", month: "long", day: "numeric" })}</p>
+   110→   110→${bodyContent}
+   111→   111→<script>window.onload = function() { window.print(); }<\/script>
+   112→   112→</body></html>`;
+   113→   113→}
+   114→   114→
+   115→   115→function printGeneral() {
+   116→   116→  const r1 = reportCategoria();
+   117→   117→  const r2 = reportLote();
+   118→   118→  const rep = reportReproductivo();
+   119→   119→  const rp = reportProductivo();
+   120→   120→  const r5 = reportPeso();
+   121→   121→  const r6 = reportRaza();
+   122→   122→
+   123→   123→  const body = `
+   124→   124→<h2>1. Inventario por Categoría</h2>
+   125→   125→<table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>
+   126→   126→${r1.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}
+   127→   127→<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr>
+   128→   128→</table>
+   129→   129→
+   130→   130→<h2>2. Animales por Lote</h2>
+   131→   131→<table><tr><th>Lote</th><th class="right">Total</th><th class="right">Activos</th><th class="right">Inactivos</th></tr>
+   132→   132→${r2.map((r) => `<tr><td>${r.lote}</td><td class="right">${r.total}</td><td class="right"><span class="badge badge-green">${r.activos}</span></td><td class="right"><span class="badge badge-slate">${r.inactivos}</span></td></tr>`).join("")}
+   133→   133→</table>
+   134→   134→
+   135→   135→<h2>3. Situación Reproductiva</h2>
+   136→   136→<table><tr><th>Estado</th><th class="right">Cantidad</th></tr>
+   137→   137→<tr><td><span class="badge badge-green">Preñada</span></td><td class="right">${rep["Preñada"] || 0}</td></tr>
+   138→   138→<tr><td><span class="badge badge-red">Vacía</span></td><td class="right">${rep["Vacía"] || 0}</td></tr>
+   139→   139→<tr><td><span class="badge badge-amber">En espera</span></td><td class="right">${rep["En espera"] || 0}</td></tr>
+   140→   140→<tr style="font-weight:700;background:#f8fafc"><td>Total vientres</td><td class="right">${rep.total}</td></tr>
+   141→   141→</table>
+   142→   142→
+   143→   143→<h2>4. Situación Productiva</h2>
+   144→   144→<table><tr><th>Estado</th><th class="right">Cantidad</th></tr>
+   145→   145→<tr><td><span class="badge badge-green">Ordeño</span></td><td class="right">${rp["Ordeño"] || 0}</td></tr>
+   146→   146→<tr><td><span class="badge badge-slate">Seca</span></td><td class="right">${rp["Seca"] || 0}</td></tr>
+   147→   147→<tr><td><span class="badge badge-green">Criando</span></td><td class="right">${rp["Criando"] || 0}</td></tr>
+   148→   148→<tr style="font-weight:700;background:#f8fafc"><td>Total vacas</td><td class="right">${rp.total}</td></tr>
+   149→   149→</table>
+   150→   150→
+   151→   151→<h2>5. Análisis de Peso</h2>
+   152→   152→<table><tr><th>Categoría</th><th class="right">Animales</th><th class="right">Prom. (kg)</th><th class="right">Mín (kg)</th><th class="right">Máx (kg)</th></tr>
+   153→   153→${r5.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.count}</td><td class="right">${r.promedio}</td><td class="right">${r.min}</td><td class="right">${r.max}</td></tr>`).join("")}
+   154→   154→</table>
+   155→   155→
+   156→   156→<h2>6. Distribución por Raza</h2>
+   157→   157→<table><tr><th>Raza</th><th class="right">Cantidad</th><th class="right">%</th></tr>
+   158→   158→${r6.map((r) => `<tr><td>${r.raza}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}
+   159→   159→<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr>
+   160→   160→</table>
+   161→   161→
+   162→   162→<h2>7. Movimientos (Ingresos y Bajas)</h2>
+   163→   163→<table><tr><th>Fecha</th><th>Hora</th><th>Código</th><th>Especie</th><th>Tipo</th><th>Causa</th><th>Técnico</th><th>Comentario</th></tr>
+   164→   164→${reportMovimientos().map((m) => `<tr><td>${m.fecha}</td><td>${m.hora}</td><td>${m.codigo}</td><td>${m.especie}</td><td><span class="badge ${m.tipo === "Ingreso" ? "badge-green" : "badge-red"}">${m.tipo}</span></td><td>${m.causa}</td><td>${m.tecnico}</td><td>${m.comentario || "—"}</td></tr>`).join("")}
+   165→   165→<tr style="font-weight:700;background:#f8fafc"><td colspan="2">Total</td><td colspan="6">${MOCK_MOVIMIENTOS.filter((m) => m.tipo === "Ingreso").length} ingresos / ${MOCK_MOVIMIENTOS.filter((m) => m.tipo === "Baja").length} bajas</td></tr>
+   166→   166→</table>`;
+   167→   167→
+   168→   168→  const w = window.open("", "_blank");
+   169→   169→  if (!w) return;
+   170→   170→  w.document.write(buildPrintHTML("Reporte General — AgroTech", body));
+   171→   171→  w.document.close();
+   172→   172→}
+   173→   173→
+   174→   174→function printSingle(title: string, bodyContent: string) {
+   175→   175→  const w = window.open("", "_blank");
+   176→   176→  if (!w) return;
+   177→   177→  w.document.write(buildPrintHTML(title, bodyContent));
+   178→   178→  w.document.close();
+   179→   179→}
+   180→   180→
+   181→   181→/* ------------------------------------------------------------------ */
+   182→   182→/*  Report definitions                                                */
+   183→   183→/* ------------------------------------------------------------------ */
+   184→   184→
+   185→   185→const REPORTS = [
+   186→   186→  { key: "categoria", title: "Inventario por Categoría", desc: "Distribución de animales por tipo de categoría", icon: PieIcon, color: "bg-emerald-500" },
+   187→   187→  { key: "lote", title: "Animales por Lote", desc: "Cantidad de animales agrupados por lote", icon: TableIcon, color: "bg-blue-500" },
+   188→   188→  { key: "reproductivo", title: "Situación Reproductiva", desc: "Estado reproductivo de vientres", icon: HeartPulse, color: "bg-rose-500" },
+   189→   189→  { key: "productivo", title: "Situación Productiva", desc: "Estado productivo de vacas en lactancia", icon: Milk, color: "bg-amber-500" },
+   190→   190→  { key: "peso", title: "Análisis de Peso", desc: "Estadísticas de peso por categoría", icon: Weight, color: "bg-violet-500" },
+   191→   191→  { key: "raza", title: "Distribución por Raza", desc: "Proporción de animales según raza", icon: Tag, color: "bg-teal-500" },
+   192→   192→  { key: "movimientos", title: "Movimientos", desc: "Registro de ingresos y bajas de animales", icon: ArrowRightLeft, color: "bg-orange-500" },
+   193→   193→] as const;
+   194→   194→
+   195→   195→/* ------------------------------------------------------------------ */
+   196→   196→/*  Preview content for each report card                              */
+   197→   197→/* ------------------------------------------------------------------ */
+   198→   198→
+   199→   199→function PreviewContent({ reportKey }: { reportKey: string }) {
+   200→   200→  const data = useMemo(() => {
+   201→   201→    switch (reportKey) {
+   202→   202→      case "categoria": return reportCategoria();
+   203→   203→      case "lote": return reportLote();
+   204→   204→      case "reproductivo": {
+   205→   205→        const d = reportReproductivo();
+   206→   206→        return [
+   207→   207→          { label: "Preñada", value: d["Preñada"] || 0, cls: "bg-emerald-100 text-emerald-700" },
+   208→   208→          { label: "Vacía", value: d["Vacía"] || 0, cls: "bg-red-100 text-red-700" },
+   209→   209→          { label: "En espera", value: d["En espera"] || 0, cls: "bg-amber-100 text-amber-700" },
+   210→   210→        ];
+   211→   211→      }
+   212→   212→      case "productivo": {
+   213→   213→        const d = reportProductivo();
+   214→   214→        return [
+   215→   215→          { label: "Ordeño", value: d["Ordeño"] || 0, cls: "bg-emerald-100 text-emerald-700" },
+   216→   216→          { label: "Seca", value: d["Seca"] || 0, cls: "bg-slate-100 text-slate-500" },
+   217→   217→          { label: "Criando", value: d["Criando"] || 0, cls: "bg-sky-100 text-sky-700" },
+   218→   218→        ];
+   219→   219→      }
+   220→   220→      case "peso": return reportPeso().slice(0, 4);
+   221→   221→      case "raza": return reportRaza();
+   222→   222→      case "movimientos": return reportMovimientos().slice(0, 5);
+   223→   223→      default: return [];
+   224→   224→    }
+   225→   225→  }, [reportKey]);
+   226→   226→
+   227→   227→  return (
+   228→   228→    <div className="flex flex-col gap-1.5">
+   229→   229→      {reportKey === "categoria" && (data as { categoria: string; cantidad: number; pct: string }[]).map((r) => (
+   230→   230→        <div key={r.categoria} className="flex items-center justify-between text-sm">
+   231→   231→          <span className="text-slate-600">{r.categoria}</span>
+   232→   232→          <div className="flex items-center gap-3">
+   233→   233→            <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+   234→   234→              <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${r.pct}%` }} />
+   235→   235→            </div>
+   236→   236→            <span className="text-slate-500 text-xs tabular-nums w-16 text-right">{r.cantidad} ({r.pct}%)</span>
+   237→   237→          </div>
+   238→   238→        </div>
+   239→   239→      ))}
+   240→   240→
+   241→   241→      {reportKey === "lote" && (data as { lote: string; total: number; activos: number; inactivos: number }[]).map((r) => (
+   242→   242→        <div key={r.lote} className="flex items-center justify-between text-sm">
+   243→   243→          <span className="text-slate-600">{r.lote}</span>
+   244→   244→          <div className="flex items-center gap-2">
+   245→   245→            <Badge variant="secondary" className="text-xs">{r.total} total</Badge>
+   246→   246→            <Badge className="bg-emerald-100 text-emerald-700 text-xs border-0">{r.activos} activos</Badge>
+   247→   247→          </div>
+   248→   248→        </div>
+   249→   249→      ))}
+   250→   250→
+   251→   251→      {(reportKey === "reproductivo" || reportKey === "productivo") && (data as { label: string; value: number; cls: string }[]).map((r) => (
+   252→   252→        <div key={r.label} className="flex items-center justify-between text-sm">
+   253→   253→          <span className={`${r.cls} px-2 py-0.5 rounded-md text-xs font-semibold`}>{r.label}</span>
+   254→   254→          <span className="text-slate-700 font-semibold tabular-nums">{r.value}</span>
+   255→   255→        </div>
+   256→   256→      ))}
+   257→   257→
+   258→   258→      {reportKey === "peso" && (data as { categoria: string; count: number; promedio: number }[]).map((r) => (
+   259→   259→        <div key={r.categoria} className="grid grid-cols-3 gap-2 text-center">
+   260→   260→          <span className="text-xs text-slate-600 font-medium">{r.categoria}</span>
+   261→   261→          <span className="text-xs text-slate-400">{r.count} anim.</span>
+   262→   262→          <span className="text-xs text-slate-700 font-semibold">{r.promedio} kg prom.</span>
+   263→   263→        </div>
+   264→   264→      ))}
+   265→   265→
+   266→   266→      {reportKey === "raza" && (data as { raza: string; cantidad: number; pct: string }[]).map((r) => (
+   267→   267→        <div key={r.raza} className="flex items-center justify-between text-sm">
+   268→   268→          <span className="text-slate-600">{r.raza}</span>
+   269→   269→          <div className="flex items-center gap-3">
+   270→   270→            <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+   271→   271→              <div className="h-full bg-teal-500 rounded-full" style={{ width: `${r.pct}%` }} />
+   272→   272→            </div>
+   273→   273→            <span className="text-slate-500 text-xs tabular-nums w-16 text-right">{r.cantidad} ({r.pct}%)</span>
+   274→   274→          </div>
+   275→   275→        </div>
+   276→   276→      ))}
+   277→   277→
+   278→   278→      {reportKey === "movimientos" && (data as Movimiento[]).map((m) => (
+   279→   279→        <div key={m.id} className="flex items-center justify-between text-xs py-0.5">
+   280→   280→          <div className="flex items-center gap-2">
+   281→   281→            <span className="text-slate-400 tabular-nums">{m.fecha}</span>
+   282→   282→            <span className="font-medium text-slate-700">{m.codigo}</span>
+   283→   283→          </div>
+   284→   284→          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${m.tipo === "Ingreso" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+   285→   285→            {m.tipo}
+   286→   286→          </span>
+   287→   287→        </div>
+   288→   288→      ))}
+   289→   289→    </div>
+   290→   290→  );
+   291→   291→}
+   292→   292→
+   293→   293→/* ------------------------------------------------------------------ */
+   294→   294→/*  Detailed view for each report (shown in dialog)                    */
+   295→   295→/* ------------------------------------------------------------------ */
+   296→   296→
+   297→   297→function DetailView({ reportKey }: { reportKey: string }) {
+   298→   298→  const data = useMemo(() => {
+   299→   299→    switch (reportKey) {
+   300→   300→      case "categoria": return reportCategoria();
+   301→   301→      case "lote": return reportLote();
+   302→   302→      case "reproductivo": return reportReproductivo();
+   303→   303→      case "productivo": return reportProductivo();
+   304→   304→      case "peso": return reportPeso();
+   305→   305→      case "raza": return reportRaza();
+   306→   306→      case "movimientos": return reportMovimientos();
+   307→   307→      default: return null;
+   308→   308→    }
+   309→   309→  }, [reportKey]);
+   310→   310→
+   311→   311→  if (!data) return null;
+   312→   312→
+   313→   313→  if (reportKey === "categoria") {
+   314→   314→    const d = data as { categoria: string; cantidad: number; pct: string }[];
+   315→   315→    return (
+   316→   316→      <div className="overflow-x-auto">
+   317→   317→        <table className="w-full text-sm">
+   318→   318→          <thead>
+   319→   319→            <tr className="border-b border-slate-200">
+   320→   320→              <th className="text-left py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Categoría</th>
+   321→   321→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Cantidad</th>
+   322→   322→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">%</th>
+   323→   323→              <th className="py-2 px-3 text-xs font-semibold text-slate-500 uppercase w-1/3">Distribución</th>
+   324→   324→            </tr>
+   325→   325→          </thead>
+   326→   326→          <tbody>
+   327→   327→            {d.map((r) => (
+   328→   328→              <tr key={r.categoria} className="border-b border-slate-50 hover:bg-slate-50/50">
+   329→   329→                <td className="py-2 px-3 font-medium text-slate-700">{r.categoria}</td>
+   330→   330→                <td className="py-2 px-3 text-right tabular-nums">{r.cantidad}</td>
+   331→   331→                <td className="py-2 px-3 text-right tabular-nums text-slate-500">{r.pct}%</td>
+   332→   332→                <td className="py-2 px-3">
+   333→   333→                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+   334→   334→                    <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${r.pct}%` }} />
+   335→   335→                  </div>
+   336→   336→                </td>
+   337→   337→              </tr>
+   338→   338→            ))}
+   339→   339→          </tbody>
+   340→   340→          <tfoot>
+   341→   341→            <tr className="bg-slate-50 font-bold">
+   342→   342→              <td className="py-2 px-3 text-slate-800">Total</td>
+   343→   343→              <td className="py-2 px-3 text-right tabular-nums text-slate-800">{ALL_ANIMALS.length}</td>
+   344→   344→              <td className="py-2 px-3 text-right tabular-nums text-slate-800">100%</td>
+   345→   345→              <td />
+   346→   346→            </tr>
+   347→   347→          </tfoot>
+   348→   348→        </table>
+   349→   349→      </div>
+   350→   350→    );
+   351→   351→  }
+   352→   352→
+   353→   353→  if (reportKey === "lote") {
+   354→   354→    const d = data as { lote: string; total: number; activos: number; inactivos: number }[];
+   355→   355→    return (
+   356→   356→      <div className="overflow-x-auto">
+   357→   357→        <table className="w-full text-sm">
+   358→   358→          <thead>
+   359→   359→            <tr className="border-b border-slate-200">
+   360→   360→              <th className="text-left py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Lote</th>
+   361→   361→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Total</th>
+   362→   362→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Activos</th>
+   363→   363→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Inactivos</th>
+   364→   364→            </tr>
+   365→   365→          </thead>
+   366→   366→          <tbody>
+   367→   367→            {d.map((r) => (
+   368→   368→              <tr key={r.lote} className="border-b border-slate-50 hover:bg-slate-50/50">
+   369→   369→                <td className="py-2 px-3 font-medium text-slate-700">{r.lote}</td>
+   370→   370→                <td className="py-2 px-3 text-right tabular-nums">{r.total}</td>
+   371→   371→                <td className="py-2 px-3 text-right"><Badge className="bg-emerald-100 text-emerald-700 text-xs border-0">{r.activos}</Badge></td>
+   372→   372→                <td className="py-2 px-3 text-right"><Badge className="bg-slate-100 text-slate-500 text-xs border-0">{r.inactivos}</Badge></td>
+   373→   373→              </tr>
+   374→   374→            ))}
+   375→   375→          </tbody>
+   376→   376→        </table>
+   377→   377→      </div>
+   378→   378→    );
+   379→   379→  }
+   380→   380→
+   381→   381→  if (reportKey === "reproductivo") {
+   382→   382→    const d = data as { total: number; [key: string]: number };
+   383→   383→    const items = [
+   384→   384→      { label: "Preñada", value: d["Preñada"] || 0, cls: "bg-emerald-100 text-emerald-700" },
+   385→   385→      { label: "Vacía", value: d["Vacía"] || 0, cls: "bg-red-100 text-red-700" },
+   386→   386→      { label: "En espera", value: d["En espera"] || 0, cls: "bg-amber-100 text-amber-700" },
+   387→   387→    ];
+   388→   388→    return (
+   389→   389→      <div className="flex flex-col gap-3">
+   390→   390→        <p className="text-sm text-slate-500">Total de vientres: <span className="font-semibold text-slate-700">{d.total}</span></p>
+   391→   391→        {items.map((item) => (
+   392→   392→          <div key={item.label} className="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+   393→   393→            <span className={`${item.cls} px-3 py-1 rounded-md text-sm font-semibold`}>{item.label}</span>
+   394→   394→            <div className="flex items-center gap-3">
+   395→   395→              <div className="w-32 h-2 bg-slate-200 rounded-full overflow-hidden">
+   396→   396→                <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${d.total ? (item.value / d.total) * 100 : 0}%` }} />
+   397→   397→              </div>
+   398→   398→              <span className="text-sm font-bold text-slate-700 tabular-nums w-8 text-right">{item.value}</span>
+   399→   399→            </div>
+   400→   400→          </div>
+   401→   401→        ))}
+   402→   402→      </div>
+   403→   403→    );
+   404→   404→  }
+   405→   405→
+   406→   406→  if (reportKey === "productivo") {
+   407→   407→    const d = data as { total: number; [key: string]: number };
+   408→   408→    const items = [
+   409→   409→      { label: "Ordeño", value: d["Ordeño"] || 0, cls: "bg-emerald-100 text-emerald-700", barColor: "#34d399" },
+   410→   410→      { label: "Seca", value: d["Seca"] || 0, cls: "bg-slate-100 text-slate-500", barColor: "#94a3b8" },
+   411→   411→      { label: "Criando", value: d["Criando"] || 0, cls: "bg-sky-100 text-sky-700", barColor: "#60a5fa" },
+   412→   412→    ];
+   413→   413→    return (
+   414→   414→      <div className="flex flex-col gap-3">
+   415→   415→        <p className="text-sm text-slate-500">Total de animales productivos: <span className="font-semibold text-slate-700">{d.total}</span></p>
+   416→   416→        {items.map((item) => (
+   417→   417→          <div key={item.label} className="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+   418→   418→            <span className={`${item.cls} px-3 py-1 rounded-md text-sm font-semibold`}>{item.label}</span>
+   419→   419→            <div className="flex items-center gap-3">
+   420→   420→              <div className="w-32 h-2 bg-slate-200 rounded-full overflow-hidden">
+   421→   421→                <div className="h-full rounded-full" style={{ width: `${d.total ? (item.value / d.total) * 100 : 0}%`, backgroundColor: item.barColor }} />
+   422→   422→              </div>
+   423→   423→              <span className="text-sm font-bold text-slate-700 tabular-nums w-8 text-right">{item.value}</span>
+   424→   424→            </div>
+   425→   425→          </div>
+   426→   426→        ))}
+   427→   427→      </div>
+   428→   428→    );
+   429→   429→  }
+   430→   430→
+   431→   431→  if (reportKey === "peso") {
+   432→   432→    const d = data as { categoria: string; count: number; promedio: number; min: number; max: number }[];
+   433→   433→    return (
+   434→   434→      <div className="overflow-x-auto">
+   435→   435→        <table className="w-full text-sm">
+   436→   436→          <thead>
+   437→   437→            <tr className="border-b border-slate-200">
+   438→   438→              <th className="text-left py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Categoría</th>
+   439→   439→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Animales</th>
+   440→   440→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Prom. (kg)</th>
+   441→   441→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Mín (kg)</th>
+   442→   442→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Máx (kg)</th>
+   443→   443→            </tr>
+   444→   444→          </thead>
+   445→   445→          <tbody>
+   446→   446→            {d.map((r) => (
+   447→   447→              <tr key={r.categoria} className="border-b border-slate-50 hover:bg-slate-50/50">
+   448→   448→                <td className="py-2 px-3 font-medium text-slate-700">{r.categoria}</td>
+   449→   449→                <td className="py-2 px-3 text-right tabular-nums">{r.count}</td>
+   450→   450→                <td className="py-2 px-3 text-right tabular-nums font-semibold">{r.promedio}</td>
+   451→   451→                <td className="py-2 px-3 text-right tabular-nums text-slate-500">{r.min}</td>
+   452→   452→                <td className="py-2 px-3 text-right tabular-nums text-slate-500">{r.max}</td>
+   453→   453→              </tr>
+   454→   454→            ))}
+   455→   455→          </tbody>
+   456→   456→        </table>
+   457→   457→      </div>
+   458→   458→    );
+   459→   459→  }
+   460→   460→
+   461→   461→  if (reportKey === "raza") {
+   462→   462→    const d = data as { raza: string; cantidad: number; pct: string }[];
+   463→   463→    return (
+   464→   464→      <div className="overflow-x-auto">
+   465→   465→        <table className="w-full text-sm">
+   466→   466→          <thead>
+   467→   467→            <tr className="border-b border-slate-200">
+   468→   468→              <th className="text-left py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Raza</th>
+   469→   469→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">Cantidad</th>
+   470→   470→              <th className="text-right py-2 px-3 text-xs font-semibold text-slate-500 uppercase">%</th>
+   471→   471→              <th className="py-2 px-3 text-xs font-semibold text-slate-500 uppercase w-1/3">Distribución</th>
+   472→   472→            </tr>
+   473→   473→          </thead>
+   474→   474→          <tbody>
+   475→   475→            {d.map((r) => (
+   476→   476→              <tr key={r.raza} className="border-b border-slate-50 hover:bg-slate-50/50">
+   477→   477→                <td className="py-2 px-3 font-medium text-slate-700">{r.raza}</td>
+   478→   478→                <td className="py-2 px-3 text-right tabular-nums">{r.cantidad}</td>
+   479→   479→                <td className="py-2 px-3 text-right tabular-nums text-slate-500">{r.pct}%</td>
+   480→   480→                <td className="py-2 px-3">
+   481→   481→                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+   482→   482→                    <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${r.pct}%` }} />
+   483→   483→                  </div>
+   484→   484→                </td>
+   485→   485→              </tr>
+   486→   486→            ))}
+   487→   487→          </tbody>
+   488→   488→          <tfoot>
+   489→   489→            <tr className="bg-slate-50 font-bold">
+   490→   490→              <td className="py-2 px-3 text-slate-800">Total</td>
+   491→   491→              <td className="py-2 px-3 text-right tabular-nums text-slate-800">{ALL_ANIMALS.length}</td>
+   492→   492→              <td className="py-2 px-3 text-right tabular-nums text-slate-800">100%</td>
+   493→   493→              <td />
+   494→   494→            </tr>
+   495→   495→          </tfoot>
+   496→   496→        </table>
+   497→   497→      </div>
+   498→   498→    );
+   499→   499→  }
+   500→   500→
+   501→   501→  if (reportKey === "movimientos") {
+   502→   502→    const movs = data as Movimiento[];
+   503→   503→    const ingresos = movs.filter((m) => m.tipo === "Ingreso").length;
+   504→   504→    const bajas = movs.filter((m) => m.tipo === "Baja").length;
+   505→   505→    return (
+   506→   506→      <div className="flex flex-col gap-4">
+   507→   507→        <div className="flex gap-4">
+   508→   508→          <div className="flex-1 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+   509→   509→            <p className="text-xs text-emerald-600 font-medium">Ingresos</p>
+   510→   510→            <p className="text-2xl font-bold text-emerald-700">{ingresos}</p>
+   511→   511→          </div>
+   512→   512→          <div className="flex-1 p-3 rounded-lg bg-red-50 border border-red-200">
+   513→   513→            <p className="text-xs text-red-600 font-medium">Bajas</p>
+   514→   514→            <p className="text-2xl font-bold text-red-700">{bajas}</p>
+   515→   515→          </div>
+   516→   516→        </div>
+   517→   517→        <div className="overflow-x-auto max-h-[400px] overflow-y-auto rounded-lg border border-slate-100">
+   518→   518→          <table className="w-full text-xs">
+   519→   519→            <thead className="sticky top-0 bg-slate-50">
+   520→   520→              <tr>
+   521→   521→                <th className="text-left p-2 text-slate-500 font-semibold">Fecha</th>
+   522→   522→                <th className="text-left p-2 text-slate-500 font-semibold">Hora</th>
+   523→   523→                <th className="text-left p-2 text-slate-500 font-semibold">Código</th>
+   524→   524→                <th className="text-left p-2 text-slate-500 font-semibold">Especie</th>
+   525→   525→                <th className="text-left p-2 text-slate-500 font-semibold">Tipo</th>
+   526→   526→                <th className="text-left p-2 text-slate-500 font-semibold">Causa</th>
+   527→   527→                <th className="text-left p-2 text-slate-500 font-semibold">Técnico</th>
+   528→   528→                <th className="text-left p-2 text-slate-500 font-semibold">Comentario</th>
+   529→   529→              </tr>
+   530→   530→            </thead>
+   531→   531→            <tbody>
+   532→   532→              {movs.map((m) => (
+   533→   533→                <tr key={m.id} className="border-t border-slate-50 hover:bg-slate-50/50">
+   534→   534→                  <td className="p-2 text-slate-500 tabular-nums">{m.fecha}</td>
+   535→   535→                  <td className="p-2 text-slate-500 tabular-nums">{m.hora}</td>
+   536→   536→                  <td className="p-2 font-medium text-slate-700">{m.codigo}</td>
+   537→   537→                  <td className="p-2">
+   538→   538→                    <span className="inline-flex items-center gap-1">
+   539→   539→                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: ESPECIE_COLORS[m.especie as keyof typeof ESPECIE_COLORS] || "#94a3b8" }} />
+   540→   540→                      {m.especie}
+   541→   541→                    </span>
+   542→   542→                  </td>
+   543→   543→                  <td className="p-2">
+   544→   544→                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${m.tipo === "Ingreso" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+   545→   545→                      {m.tipo}
+   546→   546→                    </span>
+   547→   547→                  </td>
+   548→   548→                  <td className="p-2 text-slate-500">{m.causa}</td>
+   549→   549→                  <td className="p-2 text-slate-500">{m.tecnico}</td>
+   550→   550→                  <td className="p-2 text-slate-400 max-w-[200px] truncate">{m.comentario || "—"}</td>
+   551→   551→                </tr>
+   552→   552→              ))}
+   553→   553→            </tbody>
+   554→   554→          </table>
+   555→   555→        </div>
+   556→   556→      </div>
+   557→   557→    );
+   558→   558→  }
+   559→   559→
+   560→   560→  return null;
+   561→   561→}
+   562→   562→
+   563→   563→/* ------------------------------------------------------------------ */
+   564→   564→/*  Report Card (preview + click to expand)                            */
+   565→   565→/* ------------------------------------------------------------------ */
+   566→   566→
+   567→   567→function ReportCard({ report, onExpand }: { report: (typeof REPORTS)[number]; onExpand: () => void }) {
+   568→   568→  const Icon = report.icon;
+   569→   569→
+   570→   570→  const getPrintBody = (): string => {
+   571→   571→    switch (report.key) {
+   572→   572→      case "categoria": {
+   573→   573→        const d = reportCategoria();
+   574→   574→        return `<table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
+   575→   575→      }
+   576→   576→      case "lote": {
+   577→   577→        const d = reportLote();
+   578→   578→        return `<table><tr><th>Lote</th><th class="right">Total</th><th class="right">Activos</th><th class="right">Inactivos</th></tr>${d.map((r) => `<tr><td>${r.lote}</td><td class="right">${r.total}</td><td class="right">${r.activos}</td><td class="right">${r.inactivos}</td></tr>`).join("")}</table>`;
+   579→   579→      }
+   580→   580→      case "reproductivo": {
+   581→   581→        const d = reportReproductivo();
+   582→   582→        return `<table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td>Preñada</td><td class="right">${d["Preñada"] || 0}</td></tr><tr><td>Vacía</td><td class="right">${d["Vacía"] || 0}</td></tr><tr><td>En espera</td><td class="right">${d["En espera"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${d.total}</td></tr></table>`;
+   583→   583→      }
+   584→   584→      case "productivo": {
+   585→   585→        const d = reportProductivo();
+   586→   586→        return `<table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td>Ordeño</td><td class="right">${d["Ordeño"] || 0}</td></tr><tr><td>Seca</td><td class="right">${d["Seca"] || 0}</td></tr><tr><td>Criando</td><td class="right">${d["Criando"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${d.total}</td></tr></table>`;
+   587→   587→      }
+   588→   588→      case "peso": {
+   589→   589→        const d = reportPeso();
+   590→   590→        return `<table><tr><th>Categoría</th><th class="right">Animales</th><th class="right">Prom. (kg)</th><th class="right">Mín</th><th class="right">Máx</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.count}</td><td class="right">${r.promedio}</td><td class="right">${r.min}</td><td class="right">${r.max}</td></tr>`).join("")}</table>`;
+   591→   591→      }
+   592→   592→      case "raza": {
+   593→   593→        const d = reportRaza();
+   594→   594→        return `<table><tr><th>Raza</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.raza}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
+   595→   595→      }
+   596→   596→      case "movimientos": {
+   597→   597→        const movs = reportMovimientos();
+   598→   598→        return `<table><tr><th>Fecha</th><th>Hora</th><th>Código</th><th>Especie</th><th>Tipo</th><th>Causa</th><th>Técnico</th><th>Comentario</th></tr>${movs.map((m) => `<tr><td>${m.fecha}</td><td>${m.hora}</td><td>${m.codigo}</td><td>${m.especie}</td><td><span class="badge ${m.tipo === "Ingreso" ? "badge-green" : "badge-red"}">${m.tipo}</span></td><td>${m.causa}</td><td>${m.tecnico}</td><td>${m.comentario || "—"}</td></tr>`).join("")}</table>`;
+   599→   599→      }
+   600→   600→    }
+   601→   601→  };
+   602→   602→
+   603→   603→  return (
+   604→   604→    <div
+   605→   605→      className="bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
+   606→   606→      onClick={onExpand}
+   607→   607→    >
+   608→   608→      <div className="p-5 flex flex-col gap-4">
+   609→   609→        <div className="flex items-start justify-between">
+   610→   610→          <div className="flex items-center gap-3">
+   611→   611→            <div className={`w-9 h-9 rounded-lg ${report.color} flex items-center justify-center text-white`}>
+   612→   612→              <Icon className="w-4 h-4" />
+   613→   613→            </div>
+   614→   614→            <div>
+   615→   615→              <h3 className="text-sm font-semibold text-slate-800">{report.title}</h3>
+   616→   616→              <p className="text-xs text-slate-400 mt-0.5">{report.desc}</p>
+   617→   617→            </div>
+   618→   618→          </div>
+   619→   619→          <div className="flex items-center gap-1">
+   620→   620→            <Button
+   621→   621→              variant="ghost"
+   622→   622→              size="sm"
+   623→   623→              onClick={(e) => { e.stopPropagation(); printSingle(report.title, getPrintBody()); }}
+   624→   624→              className="text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
+   625→   625→            >
+   626→   626→              <Printer className="w-4 h-4" />
+   627→   627→            </Button>
+   628→   628→            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-500 transition-colors" />
+   629→   629→          </div>
+   630→   630→        </div>
+   631→   631→        <PreviewContent reportKey={report.key} />
+   632→   632→      </div>
+   633→   633→    </div>
+   634→   634→  );
+   635→   635→}
+   636→   636→
+   637→   637→/* ------------------------------------------------------------------ */
+   638→   638→/*  Main export                                                        */
+   639→   639→/* ------------------------------------------------------------------ */
+   640→   640→
+   641→   641→export function ReportCenter() {
+   642→   642→  const [expandedReport, setExpandedReport] = useState<string | null>(null);
+   643→   643→
+   644→   644→  const expandedDef = REPORTS.find((r) => r.key === expandedReport);
+   645→   645→
+   646→   646→  return (
+   647→   647→    <section aria-label="Centro de reportes" className="flex flex-col gap-6">
+   648→   648→      {/* Header */}
+   649→   649→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   650→   650→        <div>
+   651→   651→          <h2 className="text-base font-semibold text-slate-800">Centro de Reportes</h2>
+   652→   652→          <p className="text-sm text-slate-400 mt-0.5">
+   653→   653→            Haga clic en un reporte para ver el detalle completo.
+   654→   654→          </p>
+   655→   655→        </div>
+   656→   656→        <Button
+   657→   657→          onClick={printGeneral}
+   658→   658→          className="rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm gap-2"
+   659→   659→        >
+   660→   660→          <Printer className="w-4 h-4" />
+   661→   661→          Imprimir General
+   662→   662→        </Button>
+   663→   663→      </div>
+   664→   664→
+   665→   665→      {/* Report cards grid */}
+   666→   666→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   667→   667→        {REPORTS.map((r) => (
+   668→   668→          <ReportCard key={r.key} report={r} onExpand={() => setExpandedReport(r.key)} />
+   669→   669→        ))}
+   670→   670→      </div>
+   671→   671→
+   672→   672→      {/* Expanded detail dialog */}
+   673→   673→      <Dialog open={!!expandedReport} onOpenChange={(open) => { if (!open) setExpandedReport(null); }}>
+   674→   674→        <DialogContent className="sm:max-w-3xl w-full max-h-[85vh] overflow-y-auto p-0">
+   675→   675→          <DialogHeader className="px-6 pt-6 pb-4 border-b border-slate-100 flex flex-row items-center justify-between">
+   676→   676→            <div className="flex items-center gap-3">
+   677→   677→              {expandedDef && (
+   678→   678→                <div className={`w-9 h-9 rounded-lg ${expandedDef.color} flex items-center justify-center text-white`}>
+   679→   679→                  <expandedDef.icon className="w-4 h-4" />
+   680→   680→                </div>
+   681→   681→              )}
+   682→   682→              <div>
+   683→   683→                <DialogTitle className="text-base font-semibold text-slate-800">
+   684→   684→                  {expandedDef?.title}
+   685→   685→                </DialogTitle>
+   686→   686→                <p className="text-xs text-slate-400 mt-0.5">{expandedDef?.desc}</p>
+   687→   687→              </div>
+   688→   688→            </div>
+   689→   689→            <div className="flex items-center gap-2">
+   690→   690→              <Button
+   691→   691→                variant="outline"
+   692→   692→                size="sm"
+   693→   693→                onClick={() => {
+   694→   694→                  if (!expandedDef) return;
+   695→   695→                  const getBody = () => {
+   696→   696→                    switch (expandedDef.key) {
+   697→   697→                      case "categoria": {
+   698→   698→                        const d = reportCategoria();
+   699→   699→                        return `<table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ALL_ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
+   700→   700→                      }
+   701→   701→                      default: return "";
+   702→   702→                    }
+   703→   703→                  };
+   704→   704→                  printSingle(expandedDef.title, getBody());
+   705→   705→                }}
+   706→   706→                className="gap-1.5 text-xs"
+   707→   707→              >
+   708→   708→                <Printer className="w-3.5 h-3.5" />
+   709→   709→                Imprimir
+   710→   710→              </Button>
+   711→   711→            </div>
+   712→   712→          </DialogHeader>
+   713→   713→          {expandedReport && (
+   714→   714→            <div className="px-6 py-4">
+   715→   715→              <DetailView reportKey={expandedReport} />
+   716→   716→            </div>
+   717→   717→          )}
+   718→   718→        </DialogContent>
+   719→   719→      </Dialog>
+   720→   720→    </section>
+   721→   721→  );
+   722→   722→}

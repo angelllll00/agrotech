@@ -37,8 +37,39 @@ const categoriaBadge: Record<string, string> = {
   Becerro: "bg-orange-100 text-orange-700",
   Mauta: "bg-purple-100 text-purple-700",
   Maute: "bg-indigo-100 text-indigo-700",
+  /* Bufalino */
+  "Búfala": "bg-blue-100 text-blue-700",
+  "Búfalo": "bg-blue-100 text-blue-700",
+  Ternera: "bg-blue-50 text-blue-600",
+  Ternero: "bg-blue-50 text-blue-600",
+  /* Equino */
+  Caballo: "bg-amber-50 text-amber-800",
+  Yegua: "bg-amber-100 text-amber-700",
+  Potro: "bg-yellow-100 text-yellow-700",
+  Potranca: "bg-yellow-50 text-yellow-600",
+  Mula: "bg-orange-100 text-orange-700",
+  /* Ovino */
+  Oveja: "bg-red-100 text-red-700",
+  Carnero: "bg-red-50 text-red-700",
+  Borrega: "bg-orange-100 text-orange-700",
+  Borrego: "bg-orange-50 text-orange-600",
+  Cordero: "bg-amber-50 text-amber-600",
+  /* Caprino */
+  Cabra: "bg-lime-100 text-lime-700",
+  "Macho Cabrío": "bg-lime-50 text-lime-700",
+  Cabrita: "bg-green-50 text-green-600",
+  Cabrito: "bg-green-50 text-green-600",
+  /* Porcino */
+  Cerda: "bg-pink-100 text-pink-700",
+  Verraco: "bg-pink-50 text-pink-700",
+  Lechona: "bg-rose-50 text-rose-600",
+  "Lechón": "bg-rose-50 text-rose-600",
+  Cochina: "bg-fuchsia-50 text-fuchsia-600",
+  Cochino: "bg-fuchsia-50 text-fuchsia-600",
+  /* Felino */
   Gato: "bg-violet-100 text-violet-700",
   Gata: "bg-fuchsia-100 text-fuchsia-700",
+  /* Canino */
   Perro: "bg-amber-100 text-amber-700",
   Perra: "bg-yellow-100 text-yellow-700",
   Cachorro: "bg-orange-50 text-orange-600",

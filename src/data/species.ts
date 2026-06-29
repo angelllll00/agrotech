@@ -12,7 +12,7 @@ export type Especie = (typeof ESPECIES)[number];
 
 export const CATEGORIAS_POR_ESPECIE: Record<Especie, string[]> = {
   Bovino: ["Vaca", "Novilla", "Toro", "Becerra", "Becerro", "Mauta", "Maute"],
-  Felino: ["Gato", "Gata", "Gatito", "Gatita"],
+  Felino: ["Gato", "Gata"],
   Canino: ["Perro", "Perra", "Cachorro", "Cachorra"],
 };
 
@@ -37,8 +37,6 @@ export const CATEGORIA_COLORS: Record<Especie, Record<string, string>> = {
   Felino: {
     Gato: "#7c3aed",
     Gata: "#a78bfa",
-    Gatito: "#c4b5fd",
-    Gatita: "#ede9fe",
   },
   Canino: {
     Perro: "#d97706",

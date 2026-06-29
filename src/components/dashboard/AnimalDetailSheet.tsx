@@ -59,8 +59,6 @@ const categoriaColor: Record<string, string> = {
   Maute: "bg-indigo-100 text-indigo-700",
   Gato: "bg-violet-100 text-violet-700",
   Gata: "bg-fuchsia-100 text-fuchsia-700",
-  Gatito: "bg-violet-50 text-violet-600",
-  Gatita: "bg-fuchsia-50 text-fuchsia-600",
   Perro: "bg-amber-100 text-amber-700",
   Perra: "bg-yellow-100 text-yellow-700",
   Cachorro: "bg-orange-50 text-orange-600",

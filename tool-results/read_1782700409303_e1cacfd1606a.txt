@@ -1,0 +1,499 @@
+     1→"use client";
+     2→
+     3→import { useMemo } from "react";
+     4→import { Printer, PieChart as PieIcon, TableIcon, HeartPulse, Milk, Weight, Tag, ArrowRightLeft } from "lucide-react";
+     5→import { Button } from "@/components/ui/button";
+     6→import { Badge } from "@/components/ui/badge";
+     7→import type { Animal } from "./AnimalDetailSheet";
+     8→
+     9→/* ------------------------------------------------------------------ */
+    10→/*  Mock Data (same 45 animals)                                        */
+    11→/* ------------------------------------------------------------------ */
+    12→
+    13→const ANIMALS: Animal[] = [
+    14→  { id: "1", codigo: "V-001", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2024-03-12", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-15", peso: "485", raza: "Holstein", comentario: "Alta productora, tercer parto." },
+    15→  { id: "2", codigo: "V-002", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2024-01-20", causaEntrada: "Ingreso", tecnico: "María García", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-20", peso: "502", raza: "Holstein", comentario: "" },
+    16→  { id: "3", codigo: "V-003", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2023-11-05", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "Ordeño", proximaRevision: "2026-07-10", peso: "470", raza: "Pardo Suizo", comentario: "En servicio reproductivo." },
+    17→  { id: "4", codigo: "V-004", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2023-08-14", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-25", peso: "495", raza: "Holstein", comentario: "" },
+    18→  { id: "5", codigo: "V-005", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2023-06-01", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "2026-08-01", peso: "460", raza: "Jersey", comentario: "Periodo seco iniciado." },
+    19→  { id: "6", codigo: "V-006", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2023-04-22", causaEntrada: "Ingreso", tecnico: "Carlos Méndez", estatusReproductivo: "En espera", estatusProductivo: "Ordeño", proximaRevision: "2026-07-18", peso: "478", raza: "Holstein", comentario: "" },
+    20→  { id: "7", codigo: "V-007", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2023-02-10", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Preñada", estatusProductivo: "Criando", proximaRevision: "2026-08-05", peso: "455", raza: "Pardo Suizo", comentario: "Con cría al pie." },
+    21→  { id: "8", codigo: "V-008", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2022-12-18", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "Vacía", estatusProductivo: "Ordeño", proximaRevision: "2026-07-22", peso: "490", raza: "Holstein", comentario: "" },
+    22→  { id: "9", codigo: "V-009", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2022-09-30", causaEntrada: "Ingreso", tecnico: "Carlos Méndez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-28", peso: "510", raza: "Holstein", comentario: "Excelente producción." },
+    23→  { id: "10", codigo: "V-010", especie: "Bovino", categoria: "Vaca", estatus: "Inactivo", lote: "Lote C", fechaEntrada: "2022-07-15", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "2026-08-10", peso: "430", raza: "Jersey", comentario: "En observación veterinaria." },
+    24→  { id: "11", codigo: "V-011", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2022-05-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "En espera", estatusProductivo: "Ordeño", proximaRevision: "2026-07-15", peso: "475", raza: "Holstein", comentario: "" },
+    25→  { id: "12", codigo: "V-012", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2022-03-01", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-20", peso: "500", raza: "Pardo Suizo", comentario: "" },
+    26→  { id: "13", codigo: "V-013", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote C", fechaEntrada: "2021-12-10", causaEntrada: "Ingreso", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "Criando", proximaRevision: "2026-08-15", peso: "465", raza: "Holstein", comentario: "Cría de 3 meses." },
+    27→  { id: "14", codigo: "V-014", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote C", fechaEntrada: "2021-09-25", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-12", peso: "488", raza: "Holstein", comentario: "" },
+    28→  { id: "15", codigo: "V-015", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote B", fechaEntrada: "2021-06-14", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "2026-08-20", peso: "445", raza: "Jersey", comentario: "Preparación para servicio." },
+    29→  { id: "16", codigo: "V-016", especie: "Bovino", categoria: "Vaca", estatus: "Inactivo", lote: "Lote C", fechaEntrada: "2021-01-08", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "Seca", proximaRevision: "—", peso: "420", raza: "Pardo Suizo", comentario: "Baja temporal por lesión." },
+    30→  { id: "17", codigo: "V-017", especie: "Bovino", categoria: "Vaca", estatus: "Activo", lote: "Lote A", fechaEntrada: "2020-11-20", causaEntrada: "Ingreso", tecnico: "María García", estatusReproductivo: "Preñada", estatusProductivo: "Ordeño", proximaRevision: "2026-07-30", peso: "515", raza: "Holstein", comentario: "Matriarca del hato." },
+    31→  { id: "18", codigo: "N-001", especie: "Bovino", categoria: "Novilla", estatus: "Activo", lote: "Lote B", fechaEntrada: "2024-06-10", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "320", raza: "Holstein", comentario: "Primer servicio próximo." },
+    32→  { id: "19", codigo: "N-002", especie: "Bovino", categoria: "Novilla", estatus: "Activo", lote: "Lote B", fechaEntrada: "2024-04-15", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "En espera", estatusProductivo: "N/A", proximaRevision: "2026-07-25", peso: "305", raza: "Pardo Suizo", comentario: "" },
+    33→  { id: "20", codigo: "N-003", especie: "Bovino", categoria: "Novilla", estatus: "Activo", lote: "Lote C", fechaEntrada: "2024-01-22", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-08-10", peso: "340", raza: "Holstein", comentario: "Comprada para reemplazo." },
+    34→  { id: "21", codigo: "N-004", especie: "Bovino", categoria: "Novilla", estatus: "Activo", lote: "Lote C", fechaEntrada: "2023-10-05", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "295", raza: "Jersey", comentario: "" },
+    35→  { id: "22", codigo: "N-005", especie: "Bovino", categoria: "Novilla", estatus: "Activo", lote: "Lote C", fechaEntrada: "2023-07-18", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "En espera", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "280", raza: "Holstein", comentario: "En desarrollo." },
+    36→  { id: "23", codigo: "N-006", especie: "Bovino", categoria: "Novilla", estatus: "Activo", lote: "Lote D", fechaEntrada: "2023-03-30", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "310", raza: "Pardo Suizo", comentario: "" },
+    37→  { id: "24", codigo: "N-007", especie: "Bovino", categoria: "Novilla", estatus: "Inactivo", lote: "Lote D", fechaEntrada: "2022-12-01", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "Vacía", estatusProductivo: "N/A", proximaRevision: "—", peso: "275", raza: "Holstein", comentario: "En cuarentena." },
+    38→  { id: "25", codigo: "BC-001", especie: "Bovino", categoria: "Becerra", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-11-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "145", raza: "Holstein", comentario: "Hija de V-001." },
+    39→  { id: "26", codigo: "BC-002", especie: "Bovino", categoria: "Becerra", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-09-15", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "130", raza: "Holstein", comentario: "" },
+    40→  { id: "27", codigo: "BC-003", especie: "Bovino", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-07-08", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "115", raza: "Pardo Suizo", comentario: "" },
+    41→  { id: "28", codigo: "BC-004", especie: "Bovino", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-04-22", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "98", raza: "Jersey", comentario: "" },
+    42→  { id: "29", codigo: "BC-005", especie: "Bovino", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-02-10", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "85", raza: "Holstein", comentario: "" },
+    43→  { id: "30", codigo: "BC-006", especie: "Bovino", categoria: "Becerra", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-12-01", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-15", peso: "70", raza: "Holstein", comentario: "" },
+    44→  { id: "31", codigo: "MT-001", especie: "Bovino", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-08-15", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "210", raza: "Pardo Suizo", comentario: "" },
+    45→  { id: "32", codigo: "MT-002", especie: "Bovino", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-05-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "195", raza: "Holstein", comentario: "" },
+    46→  { id: "33", codigo: "MT-003", especie: "Bovino", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-02-28", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "220", raza: "Holstein", comentario: "" },
+    47→  { id: "34", codigo: "MT-004", especie: "Bovino", categoria: "Mauta", estatus: "Activo", lote: "Lote D", fechaEntrada: "2023-11-10", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-15", peso: "185", raza: "Jersey", comentario: "" },
+    48→  { id: "35", codigo: "MT-005", especie: "Bovino", categoria: "Mauta", estatus: "Inactivo", lote: "Lote D", fechaEntrada: "2023-08-01", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "—", peso: "175", raza: "Holstein", comentario: "En tratamiento." },
+    49→  { id: "36", codigo: "BCR-001", especie: "Bovino", categoria: "Becerro", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-12-05", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-07-20", peso: "55", raza: "Holstein", comentario: "Hijo de V-004." },
+    50→  { id: "37", codigo: "BCR-002", especie: "Bovino", categoria: "Becerro", estatus: "Activo", lote: "Lote C", fechaEntrada: "2025-10-18", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "48", raza: "Holstein", comentario: "" },
+    51→  { id: "38", codigo: "BCR-003", especie: "Bovino", categoria: "Becerro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-06-22", causaEntrada: "Nacimiento", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-01", peso: "38", raza: "Pardo Suizo", comentario: "" },
+    52→  { id: "39", codigo: "BCR-004", especie: "Bovino", categoria: "Becerro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2025-03-14", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "30", raza: "Jersey", comentario: "" },
+    53→  { id: "40", codigo: "MU-001", especie: "Bovino", categoria: "Maute", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-09-01", causaEntrada: "Nacimiento", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-09-15", peso: "240", raza: "Holstein", comentario: "" },
+    54→  { id: "41", codigo: "MU-002", especie: "Bovino", categoria: "Maute", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-06-15", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-01", peso: "225", raza: "Pardo Suizo", comentario: "" },
+    55→  { id: "42", codigo: "MU-003", especie: "Bovino", categoria: "Maute", estatus: "Activo", lote: "Lote D", fechaEntrada: "2024-01-20", causaEntrada: "Nacimiento", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-10-15", peso: "210", raza: "Holstein", comentario: "" },
+    56→  { id: "43", codigo: "T-001", especie: "Bovino", categoria: "Toro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2023-02-14", causaEntrada: "Compra", tecnico: "Carlos Méndez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-01", peso: "720", raza: "Holstein", comentario: "Semental principal." },
+    57→  { id: "44", codigo: "T-002", especie: "Bovino", categoria: "Toro", estatus: "Activo", lote: "Lote D", fechaEntrada: "2022-08-30", causaEntrada: "Compra", tecnico: "Juan Pérez", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "2026-08-15", peso: "680", raza: "Pardo Suizo", comentario: "Reserva." },
+    58→  { id: "45", codigo: "T-003", especie: "Bovino", categoria: "Toro", estatus: "Inactivo", lote: "Lote D", fechaEntrada: "2021-05-10", causaEntrada: "Compra", tecnico: "María García", estatusReproductivo: "N/A", estatusProductivo: "N/A", proximaRevision: "—", peso: "650", raza: "Holstein", comentario: "Retirado del servicio." },
+    59→];
+    60→
+    61→/* ------------------------------------------------------------------ */
+    62→/*  Report computation helpers                                         */
+    63→/* ------------------------------------------------------------------ */
+    64→
+    65→function reportCategoria() {
+    66→  const map: Record<string, number> = {};
+    67→  ANIMALS.forEach((a) => { map[a.categoria] = (map[a.categoria] || 0) + 1; });
+    68→  return Object.entries(map)
+    69→    .sort((a, b) => b[1] - a[1])
+    70→    .map(([cat, count]) => ({ categoria: cat, cantidad: count, pct: ((count / ANIMALS.length) * 100).toFixed(1) }));
+    71→}
+    72→
+    73→function reportLote() {
+    74→  const map: Record<string, Animal[]> = {};
+    75→  ANIMALS.forEach((a) => { (map[a.lote] = map[a.lote] || []).push(a); });
+    76→  return Object.entries(map).sort().map(([lote, animals]) => ({
+    77→    lote,
+    78→    total: animals.length,
+    79→    activos: animals.filter((a) => a.estatus === "Activo").length,
+    80→    inactivos: animals.filter((a) => a.estatus === "Inactivo").length,
+    81→  }));
+    82→}
+    83→
+    84→function reportReproductivo() {
+    85→  const vientres = ANIMALS.filter((a) => a.categoria === "Vaca" || a.categoria === "Novilla");
+    86→  const map: Record<string, number> = {};
+    87→  vientres.forEach((a) => { map[a.estatusReproductivo] = (map[a.estatusReproductivo] || 0) + 1; });
+    88→  return { total: vientres.length, ...map };
+    89→}
+    90→
+    91→function reportProductivo() {
+    92→  const vacas = ANIMALS.filter((a) => a.categoria === "Vaca");
+    93→  const map: Record<string, number> = {};
+    94→  vacas.forEach((a) => { map[a.estatusProductivo] = (map[a.estatusProductivo] || 0) + 1; });
+    95→  return { total: vacas.length, ...map };
+    96→}
+    97→
+    98→function reportPeso() {
+    99→  const byCategory: Record<string, { count: number; total: number; min: number; max: number }> = {};
+   100→  ANIMALS.forEach((a) => {
+   101→    const p = parseFloat(a.peso);
+   102→    if (isNaN(p)) return;
+   103→    if (!byCategory[a.categoria]) byCategory[a.categoria] = { count: 0, total: 0, min: Infinity, max: -Infinity };
+   104→    const c = byCategory[a.categoria];
+   105→    c.count++;
+   106→    c.total += p;
+   107→    if (p < c.min) c.min = p;
+   108→    if (p > c.max) c.max = p;
+   109→  });
+   110→  return Object.entries(byCategory).map(([cat, d]) => ({
+   111→    categoria: cat,
+   112→    count: d.count,
+   113→    promedio: Math.round(d.total / d.count),
+   114→    min: d.min === Infinity ? 0 : d.min,
+   115→    max: d.max === -Infinity ? 0 : d.max,
+   116→  }));
+   117→}
+   118→
+   119→function reportRaza() {
+   120→  const map: Record<string, number> = {};
+   121→  ANIMALS.forEach((a) => { map[a.raza] = (map[a.raza] || 0) + 1; });
+   122→  return Object.entries(map).sort((a, b) => b[1] - a[1]).map(([raza, count]) => ({
+   123→    raza,
+   124→    cantidad: count,
+   125→    pct: ((count / ANIMALS.length) * 100).toFixed(1),
+   126→  }));
+   127→}
+   128→
+   129→/* ------------------------------------------------------------------ */
+   130→/*  Print helpers                                                      */
+   131→/* ------------------------------------------------------------------ */
+   132→
+   133→function buildPrintHTML(title: string, bodyContent: string) {
+   134→  return `<!DOCTYPE html>
+   135→<html lang="es"><head><meta charset="UTF-8"><title>${title}</title>
+   136→<style>
+   137→  * { margin: 0; padding: 0; box-sizing: border-box; }
+   138→  body { font-family: Arial, Helvetica, sans-serif; color: #1e293b; padding: 32px; }
+   139→  h1 { font-size: 20px; margin-bottom: 4px; color: #0f172a; }
+   140→  .subtitle { font-size: 12px; color: #94a3b8; margin-bottom: 24px; }
+   141→  h2 { font-size: 15px; margin: 24px 0 12px; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+   142→  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+   143→  th { background: #f1f5f9; text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 600; }
+   144→  td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; }
+   145→  tr:last-child td { border-bottom: none; }
+   146→  .right { text-align: right; }
+   147→  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+   148→  .badge-green { background: #dcfce7; color: #166534; }
+   149→  .badge-red { background: #fef2f2; color: #991b1b; }
+   150→  .badge-amber { background: #fefce8; color: #854d0e; }
+   151→  .badge-slate { background: #f1f5f9; color: #475569; }
+   152→  @media print { body { padding: 16px; } }
+   153→</style></head><body>
+   154→<h1>AgroTech — Gestión Ganadera</h1>
+   155→<p class="subtitle">Generado el ${new Date().toLocaleDateString("es-VE", { year: "numeric", month: "long", day: "numeric" })}</p>
+   156→${bodyContent}
+   157→<script>window.onload = function() { window.print(); }<\/script>
+   158→</body></html>`;
+   159→}
+   160→
+   161→/* ------------------------------------------------------------------ */
+   162→/*  Movimientos (Ingreso / Baja)                                       */
+   163→/* ------------------------------------------------------------------ */
+   164→
+   165→interface Movimiento {
+   166→  id: string;
+   167→  fecha: string;
+   168→  hora: string;
+   169→  codigo: string;
+   170→  especie: string;
+   171→  categoria: string;
+   172→  tipo: "Ingreso" | "Baja";
+   173→  causa: string;
+   174→  tecnico: string;
+   175→  comentario: string;
+   176→}
+   177→
+   178→const MOCK_MOVIMIENTOS: Movimiento[] = [
+   179→  { id: "m1", fecha: "2024-03-12", hora: "08:30", codigo: "V-001", especie: "Bovino", categoria: "Vaca", tipo: "Ingreso", causa: "Compra", tecnico: "Carlos Méndez", comentario: "Compra a proveedor El Cedral" },
+   180→  { id: "m2", fecha: "2024-01-20", hora: "09:15", codigo: "V-002", especie: "Bovino", categoria: "Vaca", tipo: "Ingreso", causa: "Ingreso", tecnico: "María García", comentario: "Traslado desde finca La Esperanza" },
+   181→  { id: "m3", fecha: "2023-11-05", hora: "10:00", codigo: "V-003", especie: "Bovino", categoria: "Vaca", tipo: "Ingreso", causa: "Compra", tecnico: "Carlos Méndez", comentario: "Subasta ganadera de Barinas" },
+   182→  { id: "m4", fecha: "2023-08-14", hora: "06:45", codigo: "V-004", especie: "Bovino", categoria: "Vaca", tipo: "Ingreso", causa: "Nacimiento", tecnico: "Juan Pérez", comentario: "Parto normal sin complicaciones" },
+   183→  { id: "m5", fecha: "2023-06-01", hora: "11:20", codigo: "V-005", especie: "Bovino", categoria: "Vaca", tipo: "Ingreso", causa: "Compra", tecnico: "María García", comentario: "" },
+   184→  { id: "m6", fecha: "2023-04-22", hora: "07:30", codigo: "V-006", especie: "Bovino", categoria: "Vaca", tipo: "Ingreso", causa: "Ingreso", tecnico: "Carlos Méndez", comentario: "Reubicación desde Lote C" },
+   185→  { id: "m7", fecha: "2022-07-15", hora: "14:00", codigo: "V-010", especie: "Bovino", categoria: "Vaca", tipo: "Ingreso", causa: "Compra", tecnico: "Juan Pérez", comentario: "" },
+   186→  { id: "m8", fecha: "2026-01-15", hora: "09:00", codigo: "V-010", especie: "Bovino", categoria: "Vaca", tipo: "Baja", causa: "Venta", tecnico: "Juan Pérez", comentario: "Venta a ganadero de Mérida" },
+   187→  { id: "m9", fecha: "2026-02-20", hora: "10:30", codigo: "V-016", especie: "Bovino", categoria: "Vaca", tipo: "Baja", causa: "Sacrificio", tecnico: "Carlos Méndez", comentario: "Baja por edad avanzada y baja producción" },
+   188→  { id: "m10", fecha: "2026-03-10", hora: "07:00", codigo: "T-003", especie: "Bovino", categoria: "Toro", tipo: "Baja", causa: "Venta", tecnico: "María García", comentario: "Venta a hato vecino" },
+   189→  { id: "m11", fecha: "2026-04-05", hora: "08:15", codigo: "N-007", especie: "Bovino", categoria: "Novilla", tipo: "Baja", causa: "Venta", tecnico: "Carlos Méndez", comentario: "Excedente de reemplazo" },
+   190→  { id: "m12", fecha: "2026-05-12", hora: "11:45", codigo: "MT-005", especie: "Bovino", categoria: "Mauta", tipo: "Baja", causa: "Consumo", tecnico: "María García", comentario: "Destinada al consumo interno" },
+   191→  { id: "m13", fecha: "2026-06-01", hora: "06:30", codigo: "MU-001", especie: "Bovino", categoria: "Maute", tipo: "Baja", causa: "Venta", tecnico: "Juan Pérez", comentario: "" },
+   192→  { id: "m14", fecha: "2024-06-10", hora: "07:00", codigo: "N-001", especie: "Bovino", categoria: "Novilla", tipo: "Ingreso", causa: "Nacimiento", tecnico: "Carlos Méndez", comentario: "Nacimiento en finca" },
+   193→  { id: "m15", fecha: "2024-09-01", hora: "08:00", codigo: "MU-001", especie: "Bovino", categoria: "Maute", tipo: "Ingreso", causa: "Nacimiento", tecnico: "Carlos Méndez", comentario: "" },
+   194→  { id: "m16", fecha: "2025-11-20", hora: "05:30", codigo: "BC-001", especie: "Bovino", categoria: "Becerra", tipo: "Ingreso", causa: "Nacimiento", tecnico: "María García", comentario: "Hija de V-001" },
+   195→  { id: "m17", fecha: "2025-12-05", hora: "06:00", codigo: "BCR-001", especie: "Bovino", categoria: "Becerro", tipo: "Ingreso", causa: "Nacimiento", tecnico: "María García", comentario: "Hijo de V-004" },
+   196→  { id: "m18", fecha: "2026-06-20", hora: "09:30", codigo: "BCR-004", especie: "Bovino", categoria: "Becerro", tipo: "Baja", causa: "Sacrificio", tecnico: "Juan Pérez", comentario: "Baja por enfermedad" },
+   197→];
+   198→
+   199→function reportMovimientos() {
+   200→  return MOCK_MOVIMIENTOS.sort((a, b) => `${b.fecha}${b.hora}`.localeCompare(`${a.fecha}${a.hora}`));
+   201→}
+   202→
+   203→function printGeneral() {
+   204→  const r1 = reportCategoria();
+   205→  const r2 = reportLote();
+   206→  const rep = reportReproductivo();
+   207→  const rp = reportProductivo();
+   208→  const r5 = reportPeso();
+   209→  const r6 = reportRaza();
+   210→
+   211→  const body = `
+   212→<h2>1. Inventario por Categoría</h2>
+   213→<table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>
+   214→${r1.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}
+   215→<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ANIMALS.length}</td><td class="right">100%</td></tr>
+   216→</table>
+   217→
+   218→<h2>2. Animales por Lote</h2>
+   219→<table><tr><th>Lote</th><th class="right">Total</th><th class="right">Activos</th><th class="right">Inactivos</th></tr>
+   220→${r2.map((r) => `<tr><td>${r.lote}</td><td class="right">${r.total}</td><td class="right"><span class="badge badge-green">${r.activos}</span></td><td class="right"><span class="badge badge-slate">${r.inactivos}</span></td></tr>`).join("")}
+   221→</table>
+   222→
+   223→<h2>3. Situación Reproductiva</h2>
+   224→<table><tr><th>Estado</th><th class="right">Cantidad</th></tr>
+   225→<tr><td><span class="badge badge-green">Preñada</span></td><td class="right">${rep["Preñada"] || 0}</td></tr>
+   226→<tr><td><span class="badge badge-red">Vacía</span></td><td class="right">${rep["Vacía"] || 0}</td></tr>
+   227→<tr><td><span class="badge badge-amber">En espera</span></td><td class="right">${rep["En espera"] || 0}</td></tr>
+   228→<tr style="font-weight:700;background:#f8fafc"><td>Total vientres</td><td class="right">${rep.total}</td></tr>
+   229→</table>
+   230→
+   231→<h2>4. Situación Productiva</h2>
+   232→<table><tr><th>Estado</th><th class="right">Cantidad</th></tr>
+   233→<tr><td><span class="badge badge-green">Ordeño</span></td><td class="right">${rp["Ordeño"] || 0}</td></tr>
+   234→<tr><td><span class="badge badge-slate">Seca</span></td><td class="right">${rp["Seca"] || 0}</td></tr>
+   235→<tr><td><span class="badge badge-green">Criando</span></td><td class="right">${rp["Criando"] || 0}</td></tr>
+   236→<tr style="font-weight:700;background:#f8fafc"><td>Total vacas</td><td class="right">${rp.total}</td></tr>
+   237→</table>
+   238→
+   239→<h2>5. Análisis de Peso</h2>
+   240→<table><tr><th>Categoría</th><th class="right">Animales</th><th class="right">Prom. (kg)</th><th class="right">Mín (kg)</th><th class="right">Máx (kg)</th></tr>
+   241→${r5.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.count}</td><td class="right">${r.promedio}</td><td class="right">${r.min}</td><td class="right">${r.max}</td></tr>`).join("")}
+   242→</table>
+   243→
+   244→<h2>6. Distribución por Raza</h2>
+   245→<table><tr><th>Raza</th><th class="right">Cantidad</th><th class="right">%</th></tr>
+   246→${r6.map((r) => `<tr><td>${r.raza}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}
+   247→<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ANIMALS.length}</td><td class="right">100%</td></tr>
+   248→</table>
+   249→
+   250→<h2>7. Movimientos (Ingresos y Bajas)</h2>
+   251→<table><tr><th>Fecha</th><th>Hora</th><th>Código</th><th>Especie</th><th>Tipo</th><th>Causa</th><th>Técnico</th><th>Comentario</th></tr>
+   252→${reportMovimientos().map((m) => `<tr><td>${m.fecha}</td><td>${m.hora}</td><td>${m.codigo}</td><td>${m.especie}</td><td><span class="badge ${m.tipo === "Ingreso" ? "badge-green" : "badge-red"}">${m.tipo}</span></td><td>${m.causa}</td><td>${m.tecnico}</td><td>${m.comentario || "—"}</td></tr>`).join("")}
+   253→<tr style="font-weight:700;background:#f8fafc"><td colspan="2">Total</td><td colspan="6">${MOCK_MOVIMIENTOS.filter((m) => m.tipo === "Ingreso").length} ingresos / ${MOCK_MOVIMIENTOS.filter((m) => m.tipo === "Baja").length} bajas</td></tr>
+   254→</table>`;
+   255→
+   256→  const w = window.open("", "_blank");
+   257→  if (!w) return;
+   258→  w.document.write(buildPrintHTML("Reporte General — AgroTech", body));
+   259→  w.document.close();
+   260→}
+   261→
+   262→function printSingle(title: string, bodyContent: string) {
+   263→  const w = window.open("", "_blank");
+   264→  if (!w) return;
+   265→  w.document.write(buildPrintHTML(title, bodyContent));
+   266→  w.document.close();
+   267→}
+   268→
+   269→/* ------------------------------------------------------------------ */
+   270→/*  Component                                                          */
+   271→/* ------------------------------------------------------------------ */
+   272→
+   273→const REPORTS = [
+   274→  { key: "categoria", title: "Inventario por Categoría", desc: "Distribución de animales por tipo de categoría", icon: PieIcon, color: "bg-emerald-500" },
+   275→  { key: "lote", title: "Animales por Lote", desc: "Cantidad de animales agrupados por lote", icon: TableIcon, color: "bg-blue-500" },
+   276→  { key: "reproductivo", title: "Situación Reproductiva", desc: "Estado reproductivo de vientres", icon: HeartPulse, color: "bg-rose-500" },
+   277→  { key: "productivo", title: "Situación Productiva", desc: "Estado productivo de vacas en lactancia", icon: Milk, color: "bg-amber-500" },
+   278→  { key: "peso", title: "Análisis de Peso", desc: "Estadísticas de peso por categoría", icon: Weight, color: "bg-violet-500" },
+   279→  { key: "raza", title: "Distribución por Raza", desc: "Proporción de animales según raza", icon: Tag, color: "bg-teal-500" },
+   280→  { key: "movimientos", title: "Movimientos", desc: "Registro de ingresos y bajas de animales", icon: ArrowRightLeft, color: "bg-orange-500" },
+   281→] as const;
+   282→
+   283→function ReportCard({ report }: { report: (typeof REPORTS)[number] }) {
+   284→  const Icon = report.icon;
+   285→
+   286→  const getBody = (): string => {
+   287→    switch (report.key) {
+   288→      case "categoria": {
+   289→        const d = reportCategoria();
+   290→        return `<table><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
+   291→      }
+   292→      case "lote": {
+   293→        const d = reportLote();
+   294→        return `<table><tr><th>Lote</th><th class="right">Total</th><th class="right">Activos</th><th class="right">Inactivos</th></tr>${d.map((r) => `<tr><td>${r.lote}</td><td class="right">${r.total}</td><td class="right">${r.activos}</td><td class="right">${r.inactivos}</td></tr>`).join("")}</table>`;
+   295→      }
+   296→      case "reproductivo": {
+   297→        const d = reportReproductivo();
+   298→        return `<table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td>Preñada</td><td class="right">${d["Preñada"] || 0}</td></tr><tr><td>Vacía</td><td class="right">${d["Vacía"] || 0}</td></tr><tr><td>En espera</td><td class="right">${d["En espera"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${d.total}</td></tr></table>`;
+   299→      }
+   300→      case "productivo": {
+   301→        const d = reportProductivo();
+   302→        return `<table><tr><th>Estado</th><th class="right">Cantidad</th></tr><tr><td>Ordeño</td><td class="right">${d["Ordeño"] || 0}</td></tr><tr><td>Seca</td><td class="right">${d["Seca"] || 0}</td></tr><tr><td>Criando</td><td class="right">${d["Criando"] || 0}</td></tr><tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${d.total}</td></tr></table>`;
+   303→      }
+   304→      case "peso": {
+   305→        const d = reportPeso();
+   306→        return `<table><tr><th>Categoría</th><th class="right">Animales</th><th class="right">Prom. (kg)</th><th class="right">Mín</th><th class="right">Máx</th></tr>${d.map((r) => `<tr><td>${r.categoria}</td><td class="right">${r.count}</td><td class="right">${r.promedio}</td><td class="right">${r.min}</td><td class="right">${r.max}</td></tr>`).join("")}</table>`;
+   307→      }
+   308→      case "raza": {
+   309→        const d = reportRaza();
+   310→        return `<table><tr><th>Raza</th><th class="right">Cantidad</th><th class="right">%</th></tr>${d.map((r) => `<tr><td>${r.raza}</td><td class="right">${r.cantidad}</td><td class="right">${r.pct}%</td></tr>`).join("")}<tr style="font-weight:700;background:#f8fafc"><td>Total</td><td class="right">${ANIMALS.length}</td><td class="right">100%</td></tr></table>`;
+   311→      }
+   312→      case "movimientos": {
+   313→        const movs = reportMovimientos();
+   314→        return `<table><tr><th>Fecha</th><th>Hora</th><th>Código</th><th>Especie</th><th>Tipo</th><th>Causa</th><th>Técnico</th><th>Comentario</th></tr>${movs.map((m) => `<tr><td>${m.fecha}</td><td>${m.hora}</td><td>${m.codigo}</td><td>${m.especie}</td><td><span class="badge ${m.tipo === "Ingreso" ? "badge-green" : "badge-red"}">${m.tipo}</span></td><td>${m.causa}</td><td>${m.tecnico}</td><td>${m.comentario || "—"}</td></tr>`).join("")}</table>`;
+   315→      }
+   316→    }
+   317→  };
+   318→
+   319→  return (
+   320→    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-5 flex flex-col gap-4 hover:shadow-md transition-shadow">
+   321→      <div className="flex items-start justify-between">
+   322→        <div className="flex items-center gap-3">
+   323→          <div className={`w-9 h-9 rounded-lg ${report.color} flex items-center justify-center text-white`}>
+   324→            <Icon className="w-4 h-4" />
+   325→          </div>
+   326→          <div>
+   327→            <h3 className="text-sm font-semibold text-slate-800">{report.title}</h3>
+   328→            <p className="text-xs text-slate-400 mt-0.5">{report.desc}</p>
+   329→          </div>
+   330→        </div>
+   331→        <Button
+   332→          variant="ghost"
+   333→          size="sm"
+   334→          onClick={() => printSingle(report.title, getBody())}
+   335→          className="text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
+   336→        >
+   337→          <Printer className="w-4 h-4" />
+   338→        </Button>
+   339→      </div>
+   340→      <ReportPreview key={report.key} reportKey={report.key} />
+   341→    </div>
+   342→  );
+   343→}
+   344→
+   345→function ReportPreview({ reportKey }: { reportKey: string }) {
+   346→  const data = useMemo(() => {
+   347→    switch (reportKey) {
+   348→      case "categoria": return reportCategoria();
+   349→      case "lote": return reportLote();
+   350→      case "reproductivo": {
+   351→        const d = reportReproductivo();
+   352→        return [
+   353→          { label: "Preñada", value: d["Preñada"] || 0, cls: "bg-emerald-100 text-emerald-700" },
+   354→          { label: "Vacía", value: d["Vacía"] || 0, cls: "bg-red-100 text-red-700" },
+   355→          { label: "En espera", value: d["En espera"] || 0, cls: "bg-amber-100 text-amber-700" },
+   356→        ];
+   357→      }
+   358→      case "productivo": {
+   359→        const d = reportProductivo();
+   360→        return [
+   361→          { label: "Ordeño", value: d["Ordeño"] || 0, cls: "bg-emerald-100 text-emerald-700" },
+   362→          { label: "Seca", value: d["Seca"] || 0, cls: "bg-slate-100 text-slate-500" },
+   363→          { label: "Criando", value: d["Criando"] || 0, cls: "bg-sky-100 text-sky-700" },
+   364→        ];
+   365→      }
+   366→      case "peso": return reportPeso();
+   367→      case "raza": return reportRaza();
+   368→      case "movimientos": return reportMovimientos();
+   369→      default: return [];
+   370→    }
+   371→  }, [reportKey]);
+   372→
+   373→  return (
+   374→    <div className="flex flex-col gap-1.5">
+   375→      {reportKey === "categoria" && (data as { categoria: string; cantidad: number; pct: string }[]).map((r) => (
+   376→        <div key={r.categoria} className="flex items-center justify-between text-sm">
+   377→          <span className="text-slate-600">{r.categoria}</span>
+   378→          <div className="flex items-center gap-3">
+   379→            <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+   380→              <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${r.pct}%` }} />
+   381→            </div>
+   382→            <span className="text-slate-500 text-xs tabular-nums w-16 text-right">{r.cantidad} ({r.pct}%)</span>
+   383→          </div>
+   384→        </div>
+   385→      ))}
+   386→
+   387→      {reportKey === "lote" && (data as { lote: string; total: number; activos: number; inactivos: number }[]).map((r) => (
+   388→        <div key={r.lote} className="flex items-center justify-between text-sm">
+   389→          <span className="text-slate-600">{r.lote}</span>
+   390→          <div className="flex items-center gap-2">
+   391→            <Badge variant="secondary" className="text-xs">{r.total} total</Badge>
+   392→            <Badge className="bg-emerald-100 text-emerald-700 text-xs border-0">{r.activos} activos</Badge>
+   393→          </div>
+   394→        </div>
+   395→      ))}
+   396→
+   397→      {(reportKey === "reproductivo" || reportKey === "productivo") && (data as { label: string; value: number; cls: string }[]).map((r) => (
+   398→        <div key={r.label} className="flex items-center justify-between text-sm">
+   399→          <span className={`${r.cls} px-2 py-0.5 rounded-md text-xs font-semibold`}>{r.label}</span>
+   400→          <span className="text-slate-700 font-semibold tabular-nums">{r.value}</span>
+   401→        </div>
+   402→      ))}
+   403→
+   404→      {reportKey === "peso" && (data as { categoria: string; count: number; promedio: number; min: number; max: number }[]).map((r) => (
+   405→        <div key={r.categoria} className="grid grid-cols-4 gap-2 text-center">
+   406→          <span className="text-xs text-slate-600 font-medium">{r.categoria}</span>
+   407→          <span className="text-xs text-slate-400">{r.count} anim.</span>
+   408→          <span className="text-xs text-slate-700 font-semibold">{r.promedio} kg prom.</span>
+   409→          <span className="text-xs text-slate-400">{r.min}–{r.max} kg</span>
+   410→        </div>
+   411→      ))}
+   412→
+   413→      {reportKey === "raza" && (data as { raza: string; cantidad: number; pct: string }[]).map((r) => (
+   414→        <div key={r.raza} className="flex items-center justify-between text-sm">
+   415→          <span className="text-slate-600">{r.raza}</span>
+   416→          <div className="flex items-center gap-3">
+   417→            <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+   418→              <div className="h-full bg-teal-500 rounded-full" style={{ width: `${r.pct}%` }} />
+   419→            </div>
+   420→            <span className="text-slate-500 text-xs tabular-nums w-16 text-right">{r.cantidad} ({r.pct}%)</span>
+   421→          </div>
+   422→        </div>
+   423→      ))}
+   424→
+   425→      {reportKey === "movimientos" && (() => {
+   426→        const movs = data as Movimiento[];
+   427→        const ingresos = movs.filter((m) => m.tipo === "Ingreso").length;
+   428→        const bajas = movs.filter((m) => m.tipo === "Baja").length;
+   429→        return (
+   430→          <div className="flex flex-col gap-2">
+   431→            <div className="flex items-center justify-between">
+   432→              <Badge className="bg-emerald-100 text-emerald-700 text-xs border-0">Ingresos: {ingresos}</Badge>
+   433→              <Badge className="bg-red-100 text-red-700 text-xs border-0">Bajas: {bajas}</Badge>
+   434→            </div>
+   435→            <div className="max-h-[180px] overflow-y-auto rounded-lg border border-slate-100">
+   436→              <table className="w-full text-xs">
+   437→                <thead className="sticky top-0 bg-slate-50">
+   438→                  <tr>
+   439→                    <th className="text-left p-2 text-slate-500 font-semibold">Fecha</th>
+   440→                    <th className="text-left p-2 text-slate-500 font-semibold">Hora</th>
+   441→                    <th className="text-left p-2 text-slate-500 font-semibold">Código</th>
+   442→                    <th className="text-left p-2 text-slate-500 font-semibold">Tipo</th>
+   443→                    <th className="text-left p-2 text-slate-500 font-semibold">Causa</th>
+   444→                  </tr>
+   445→                </thead>
+   446→                <tbody>
+   447→                  {movs.slice(0, 8).map((m) => (
+   448→                    <tr key={m.id} className="border-t border-slate-50">
+   449→                      <td className="p-2 text-slate-500">{m.fecha}</td>
+   450→                      <td className="p-2 text-slate-500">{m.hora}</td>
+   451→                      <td className="p-2 font-medium text-slate-700">{m.codigo}</td>
+   452→                      <td className="p-2">
+   453→                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${m.tipo === "Ingreso" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+   454→                          {m.tipo}
+   455→                        </span>
+   456→                      </td>
+   457→                      <td className="p-2 text-slate-500">{m.causa}</td>
+   458→                    </tr>
+   459→                  ))}
+   460→                </tbody>
+   461→              </table>
+   462→            </div>
+   463→            {movs.length > 8 && <p className="text-[11px] text-slate-400 text-center">... y {movs.length - 8} registros más</p>}
+   464→          </div>
+   465→        );
+   466→      })()}
+   467→    </div>
+   468→  );
+   469→}
+   470→
+   471→export function ReportCenter() {
+   472→  return (
+   473→    <section aria-label="Centro de reportes" className="flex flex-col gap-6">
+   474→      {/* Header */}
+   475→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   476→        <div>
+   477→          <h2 className="text-base font-semibold text-slate-800">Centro de Reportes</h2>
+   478→          <p className="text-sm text-slate-400 mt-0.5">
+   479→            Consulte e imprima los reportes del hato.
+   480→          </p>
+   481→        </div>
+   482→        <Button
+   483→          onClick={printGeneral}
+   484→          className="rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm gap-2"
+   485→        >
+   486→          <Printer className="w-4 h-4" />
+   487→          Imprimir General
+   488→        </Button>
+   489→      </div>
+   490→
+   491→      {/* Report cards grid */}
+   492→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   493→        {REPORTS.map((r) => (
+   494→          <ReportCard key={r.key} report={r} />
+   495→        ))}
+   496→      </div>
+   497→    </section>
+   498→  );
+   499→}
